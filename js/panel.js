@@ -261,8 +261,8 @@
   }
 
   var TITLES = {
-    project: 'Описание проекта', node: 'Нод', frame: 'Рамка', window: 'Окно',
-    note: 'Стикер', link: 'Связь', bulk: 'Выделение'
+    project: 'Project description', node: 'Node', frame: 'Frame', window: 'Window',
+    note: 'Sticky note', link: 'Link', bulk: 'Selection'
   };
 
   function render() {
@@ -277,22 +277,22 @@
     }
 
     var t = currentTarget();
-    var title = t.kind === 'project' ? TITLES.project :
-      t.kind === 'bulk' ? TITLES.bulk :
-      t.kind === 'link' ? TITLES.link : (TITLES[t.obj.k] || 'Объект');
+    var title = t.kind === 'project' ? T(TITLES.project) :
+      t.kind === 'bulk' ? T(TITLES.bulk) :
+      t.kind === 'link' ? T(TITLES.link) : (T(TITLES[t.obj.k] || 'Object'));
     var sub = t.kind === 'obj' ? (t.obj.title || t.obj.id) : '';
     headerEl.innerHTML =
       '<span class="ph-title">' + U.esc(title) + (sub && sub !== title ? ' · ' + U.esc(sub) : '') + '</span>' +
-      '<button class="tb-btn" data-pa="collapse-panel" data-tip="Свернуть панель">' + PNS.icon('panel') + '</button>';
+      '<button class="tb-btn" data-pa="collapse-panel" data-tip="' + T('Collapse panel') + '">' + PNS.icon('panel') + '</button>';
 
     var html = '';
     if (t.kind === 'project') html = projectSection() + glossarySection() + snapshotsSection() + settingsSection();
-    else if (t.kind === 'link') html = sec('Связь', linkSection(t.obj));
+    else if (t.kind === 'link') html = sec(T('Link'), linkSection(t.obj));
     else if (t.kind === 'bulk') html = bulkSection();
     else html = sec(title + (t.obj.title ? ' · ' + t.obj.title : ''), editorSection(t.obj)) +
       (t.obj.k === 'node' || t.obj.k === 'frame' || t.obj.k === 'note'
-        ? sec('Токены', '<div class="p-row">' + tokensChip(PNS.tokens.forObject(t.obj)) +
-          (t.obj.k !== 'note' ? tokensChip(PNS.tokens.forGroup(project(), t.obj.id)).replace('ток.', 'ток. со всем внутри') : '') + '</div>')
+        ? sec(T('Tokens'), '<div class="p-row">' + tokensChip(PNS.tokens.forObject(t.obj)) +
+          (t.obj.k !== 'note' ? tokensChip(PNS.tokens.forGroup(project(), t.obj.id)).replace(T('tok.'), T('tok. with all inside')) : '') + '</div>')
         : '');
 
     scroll.innerHTML = html;
@@ -316,11 +316,11 @@
     var p = project();
     var mdTa = scroll.querySelector('[data-pa="md"]');
     var mdTok = scroll.querySelector('#mdTok');
-    if (mdTa && mdTok) mdTok.textContent = '~' + PNS.tokens.estimate(mdTa.value) + ' ток.';
+    if (mdTa && mdTok) mdTok.textContent = '~' + PNS.tokens.estimate(mdTa.value) + ' ' + T('tok.');
     var noteTa = scroll.querySelector('[data-pa="md"]');
     var projTa = scroll.querySelector('[data-fk="project"]');
     var projTok = scroll.querySelector('#projTok');
-    if (projTa && projTok) projTok.textContent = '~' + PNS.tokens.estimate(projTa.value) + ' ток.';
+    if (projTa && projTok) projTok.textContent = '~' + PNS.tokens.estimate(projTa.value) + ' ' + T('tok.');
   }
 
   /* ---------- обработчики ---------- */
@@ -335,7 +335,7 @@
           PNS.state.saveQuiet();
           updateTokCounters();
         });
-        el.addEventListener('change', function () { PNS.state.commit('Описание проекта'); });
+        el.addEventListener('change', function () { PNS.state.commit(T('Project description')); });
       } else if (parts[0] === 'title') {
         var o = G.find(project(), parts[1]);
         if (!o) return;
@@ -344,7 +344,7 @@
           PNS.state.saveQuiet();
           PNS.nodes.renderOne(o.id);
         });
-        el.addEventListener('change', function () { PNS.state.commit('Название'); render(); });
+        el.addEventListener('change', function () { PNS.state.commit(T('Rename')); render(); });
       } else if (parts[0] === 'md') {
         var o2 = G.find(project(), parts[1]);
         if (!o2) return;
@@ -360,7 +360,7 @@
           }, 220);
         });
         el.addEventListener('change', function () {
-          PNS.state.commit('Текст');
+          PNS.state.commit(T('Text'));
           PNS.nodes.renderOne(o2.id);
         });
         PNS.features.attachWikiAc(el);
@@ -372,7 +372,7 @@
           PNS.state.saveQuiet();
           PNS.links.renderOne(l.id);
         });
-        el.addEventListener('change', function () { PNS.state.commit('Подпись связи'); });
+        el.addEventListener('change', function () { PNS.state.commit(T('Link label')); });
       }
     });
 
@@ -404,47 +404,47 @@
     var p = project();
     if (pa === 'status') {
       el.addEventListener('change', function () {
-        PNS.state.mutate(function () { t.obj.status = el.value; }, 'Статус');
+        PNS.state.mutate(function () { t.obj.status = el.value; }, T('Status'));
         PNS.nodes.renderOne(t.obj.id);
       });
     } else if (pa === 'inPrompt') {
       el.addEventListener('change', function () {
-        PNS.state.mutate(function () { t.obj.inPrompt = el.checked; }, 'Читает нейросеть');
+        PNS.state.mutate(function () { t.obj.inPrompt = el.checked; }, T('Include in AI prompt'));
         PNS.nodes.renderOne(t.obj.id);
       });
     } else if (pa === 'locked') {
       el.addEventListener('change', function () {
-        PNS.state.mutate(function () { t.obj.locked = el.checked; }, 'Блокировка');
+        PNS.state.mutate(function () { t.obj.locked = el.checked; }, T('Lock'));
         PNS.nodes.renderOne(t.obj.id);
       });
     } else if (pa === 'collapsed') {
       el.addEventListener('change', function () {
-        PNS.state.mutate(function () { t.obj.collapsed = el.checked; }, 'Сворачивание');
+        PNS.state.mutate(function () { t.obj.collapsed = el.checked; }, T('Collapse'));
         PNS.nodes.setCollapsed(t.obj.id, el.checked);
       });
     } else if (pa === 'ltype') {
       el.addEventListener('change', function () {
-        PNS.state.mutate(function () { t.obj.type = el.value; }, 'Тип связи');
+        PNS.state.mutate(function () { t.obj.type = el.value; }, T('Link type'));
         PNS.links.renderOne(t.obj.id);
       });
     } else if (pa === 'set-snap') {
-      el.addEventListener('change', function () { PNS.state.mutate(function () { p.settings.snap = el.checked; }, 'Сетка'); PNS.toolbar.render(); });
+      el.addEventListener('change', function () { PNS.state.mutate(function () { p.settings.snap = el.checked; }, T('Grid')); PNS.toolbar.render(); });
     } else if (pa === 'set-ctx') {
       el.addEventListener('change', function () {
-        PNS.state.mutate(function () { p.settings.ctx = el.value; }, 'Контекст');
+        PNS.state.mutate(function () { p.settings.ctx = el.value; }, T('Context'));
         render();
       });
     } else if (pa === 'set-ctxn') {
       el.addEventListener('change', function () {
-        PNS.state.mutate(function () { p.settings.ctxCustom = Math.max(1000, +el.value || 50000); }, 'Контекст');
+        PNS.state.mutate(function () { p.settings.ctxCustom = Math.max(1000, +el.value || 50000); }, T('Context'));
       });
     } else if (pa === 'set-tok') {
       el.addEventListener('change', function () {
-        PNS.state.mutate(function () { p.settings.tokLimit = Math.max(50, +el.value || 800); }, 'Порог токенов');
+        PNS.state.mutate(function () { p.settings.tokLimit = Math.max(50, +el.value || 800); }, T('Token threshold'));
       });
     } else if (pa === 'set-depth') {
       el.addEventListener('change', function () {
-        PNS.state.mutate(function () { p.settings.focusDepth = +el.value || 2; }, 'Фокус');
+        PNS.state.mutate(function () { p.settings.focusDepth = +el.value || 2; }, T('Focus'));
         PNS.select.applyFilters();
       });
     } else if (pa === 'tag-add') {
@@ -455,7 +455,7 @@
         if (!v) return;
         PNS.state.mutate(function () {
           if (t.obj.tags.indexOf(v) < 0) t.obj.tags.push(v);
-        }, 'Тег');
+        }, T('Tag'));
         render();
       });
     }
@@ -466,7 +466,7 @@
     var i = +el.getAttribute('data-i');
     switch (pa) {
       case 'gloss-add':
-        PNS.state.mutate(function () { p.glossary.push({ term: '', def: '' }); }, 'Словарь');
+        PNS.state.mutate(function () { p.glossary.push({ term: '', def: '' }); }, T('Glossary'));
         render();
         setTimeout(function () {
           var rows = scroll.querySelectorAll('.gloss-row .term');
@@ -474,7 +474,7 @@
         }, 20);
         break;
       case 'gloss-del':
-        PNS.state.mutate(function () { p.glossary.splice(i, 1); }, 'Словарь');
+        PNS.state.mutate(function () { p.glossary.splice(i, 1); }, T('Glossary'));
         render();
         break;
       case 'snap-add':
@@ -488,7 +488,7 @@
         PNS.features.restoreSnapshot(i).then(function () { render(); });
         break;
       case 'snap-del':
-        PNS.state.mutate(function () { p.snapshots.splice(i, 1); }, 'Снимок');
+        PNS.state.mutate(function () { p.snapshots.splice(i, 1); }, T('Snapshot'));
         render();
         break;
       case 'tag-toggle': {
@@ -501,11 +501,11 @@
       }
       case 'tag-del':
         e.stopPropagation();
-        PNS.state.mutate(function () { t.obj.tags.splice(i, 1); }, 'Тег');
+        PNS.state.mutate(function () { t.obj.tags.splice(i, 1); }, T('Tag'));
         render();
         break;
       case 'color':
-        PNS.state.mutate(function () { t.obj.color = el.getAttribute('data-c'); }, 'Цвет');
+        PNS.state.mutate(function () { t.obj.color = el.getAttribute('data-c'); }, T('Color'));
         PNS.nodes.renderOne(t.obj.id);
         render();
         break;
@@ -524,41 +524,41 @@
           var tmp = t.obj.from; t.obj.from = t.obj.to; t.obj.to = tmp;
           if (t.obj.type === '→') t.obj.type = '←';
           else if (t.obj.type === '←') t.obj.type = '→';
-        }, 'Смена направления');
+        }, T('Reverse direction'));
         PNS.links.renderOne(t.obj.id);
         render();
         break;
       case 'ldel':
         PNS.state.mutate(function () {
           p.links = p.links.filter(function (l) { return l.id !== t.obj.id; });
-        }, 'Удаление связи');
+        }, T('Delete link'));
         PNS.state.clearSelection();
         PNS.links.renderAll();
         break;
       case 'bulk-status':
         PNS.state.mutate(function () {
           p.nodes.forEach(function (n) { if (PNS.state.isSelected(n.id)) n.status = 'В РАБОТЕ'; });
-        }, 'Статус');
+        }, T('Status'));
         PNS.state.selection.forEach(function (id) { PNS.nodes.renderOne(id); });
         break;
       case 'bulk-eye':
         PNS.state.mutate(function () {
           G.all(p).forEach(function (o) { if (PNS.state.isSelected(o.id)) o.inPrompt = false; });
-        }, 'Читает нейросеть');
+        }, T('Include in AI prompt'));
         PNS.state.selection.forEach(function (id) { PNS.nodes.renderOne(id); });
         break;
       case 'bulk-lock':
         PNS.state.mutate(function () {
           G.all(p).forEach(function (o) { if (PNS.state.isSelected(o.id)) o.locked = true; });
-        }, 'Блокировка');
+        }, T('Lock'));
         PNS.state.selection.forEach(function (id) { PNS.nodes.renderOne(id); });
         break;
       case 'align':
-        PNS.state.mutate(function () { PNS.layout.align(p, PNS.state.selection, el.getAttribute('data-m')); }, 'Выравнивание');
+        PNS.state.mutate(function () { PNS.layout.align(p, PNS.state.selection, el.getAttribute('data-m')); }, T('Alignment'));
         refreshMoved();
         break;
       case 'dist':
-        PNS.state.mutate(function () { PNS.layout.distribute(p, PNS.state.selection, el.getAttribute('data-m')); }, 'Распределение');
+        PNS.state.mutate(function () { PNS.layout.distribute(p, PNS.state.selection, el.getAttribute('data-m')); }, T('Distribute'));
         refreshMoved();
         break;
       case 'bulk-del':
@@ -608,6 +608,7 @@
 
       PNS.bus.on('selection', function () { render(); PNS.select.applyFilters(); });
       PNS.bus.on('project', function () { render(); });
+      PNS.bus.on('lang', function () { render(); });
       render();
     },
     focusEditor: function () {

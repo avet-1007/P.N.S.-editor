@@ -3,6 +3,8 @@
   'use strict';
   var PNS = root.PNS = root.PNS || {};
   var U = PNS.util;
+  // чистый модуль: в Node PNS.T может отсутствовать — тогда ключ возвращается как есть
+  var T = PNS.T || function (s) { return s; };
   var STORE_KEY = 'pns.autosave.v1';
 
   var state = PNS.state = {
@@ -47,7 +49,7 @@
   state.newGroup = function (project, kind, x, y, w, h, title, md) {
     var g = {
       k: kind, id: PNS.ids.next(project, kind === 'window' ? 'window' : 'frame'),
-      title: title || (kind === 'window' ? 'Окно' : 'Рамка'),
+      title: title || (kind === 'window' ? T('Window') : T('Frame')),
       x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h),
       collapsed: false, locked: false, inPrompt: true
     };
@@ -122,19 +124,19 @@
   state.canRedo = function () { return state.history.idx < state.history.stack.length - 1; };
   state.undo = function () {
     var h = state.history;
-    if (h.idx <= 0) { PNS.ui.toast('Нечего отменять'); return; }
+    if (h.idx <= 0) { PNS.ui.toast(T('Nothing to undo')); return; }
     h.idx--;
     restore(h.stack[h.idx]);
     PNS.bus.emit('history');
-    PNS.ui.toast('Отменено');
+    PNS.ui.toast(T('Undone'));
   };
   state.redo = function () {
     var h = state.history;
-    if (h.idx >= h.stack.length - 1) { PNS.ui.toast('Нечего повторять'); return; }
+    if (h.idx >= h.stack.length - 1) { PNS.ui.toast(T('Nothing to redo')); return; }
     h.idx++;
     restore(h.stack[h.idx]);
     PNS.bus.emit('history');
-    PNS.ui.toast('Повторено');
+    PNS.ui.toast(T('Redone'));
   };
   state.resetHistory = function () {
     state.history.stack = [JSON.stringify(state.project)];
@@ -227,7 +229,7 @@
       p.links = p.links.filter(function (l) { return !idMap[l.from] && !idMap[l.to]; });
       p.notes.forEach(function (s) { if (s.attachTo && idMap[s.attachTo]) s.attachTo = null; });
       state.selection = [];
-    }, 'Удаление');
+    }, T('Deleted'));
     PNS.bus.emit('selection');
   };
 
@@ -263,7 +265,7 @@
       // привязка заметок
       p.notes.forEach(function (s) { if (s.attachTo && idMap[s.attachTo]) s.attachTo = idMap[s.attachTo]; });
       state.selection = created;
-    }, 'Дублирование');
+    }, T('Duplicated'));
     PNS.bus.emit('selection');
   };
 
@@ -288,7 +290,7 @@
     var text = CLIP_PREFIX + JSON.stringify(data);
     return PNS.copyText(text).then(function (ok) {
       if (ok) {
-        PNS.ui.toast((cut ? 'Вырезано' : 'Скопировано') + ': ' + ids.length + ' объект(ов)', 'ok');
+        PNS.ui.toast((cut ? T('Cut: ') : T('Copied: ')) + ids.length + T(' object(s)'), 'ok');
         if (cut) state.deleteSelection();
       }
       return ok;
@@ -341,7 +343,7 @@
         p.links.push(c);
       });
       state.selection = created;
-    }, 'Вставка');
+    }, T('Pasted'));
     PNS.bus.emit('selection');
   };
 

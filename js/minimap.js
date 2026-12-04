@@ -132,7 +132,7 @@
     isOpen: function () { return !!wrap && wrap.classList.contains('on'); },
     toggle: function () {
       var p = PNS.state.project;
-      PNS.state.mutate(function () { p.settings.minimap = !(p.settings.minimap !== false); }, 'Миникарта');
+      PNS.state.mutate(function () { p.settings.minimap = !(p.settings.minimap !== false); }, PNS.T('Minimap'));
       render();
       PNS.toolbar.render();
     }

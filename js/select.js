@@ -219,7 +219,7 @@
     hideGuides();
     if (moved) {
       // привязка владельцев (куда попали ноды) — визуально уже учитывается в экспорте
-      PNS.state.commit('Перемещение');
+      PNS.state.commit(T('Move'));
       if (PNS.minimap) PNS.minimap.render();
     }
     mode = null;
@@ -257,7 +257,7 @@
   }
   function endResize() {
     if (resizeMoved) {
-      PNS.state.commit('Изменение размера');
+      PNS.state.commit(T('Resize'));
       if (PNS.minimap) PNS.minimap.render();
     }
     resizeOrig = null;
@@ -304,7 +304,7 @@
   }
   function endLinkMove() {
     if (linkDrag && linkDrag.started) {
-      PNS.state.commit('Перемещение связи');
+      PNS.state.commit(T('Move link'));
       if (PNS.minimap) PNS.minimap.render();
     }
     linkDrag = null;

@@ -71,6 +71,7 @@
       /* review.js — сообщения проблем (данные вырезаются из validate, текст собирается здесь) */
       ' — no links and outside frames: unclear what it belongs to.': ' — без связей и вне рамок: непонятно, к чему он относится.',
       'Empty node: no title and no content.': 'Пустой нод: нет ни названия, ни содержимого.',
+      'sticky note': 'стикер',
       'Node without a title — it will be missing from the section heading.': 'Нод без названия — в заголовке раздела его не будет.',
       'Contradiction: ': 'Противоречие: ',
       ' is linked both as «=» and as «≠».': ' связана и как «=», и как «≠».',
@@ -149,7 +150,9 @@
       /* state.js */
       'Nothing to undo': 'Нечего отменять',
       'Undone': 'Отменено',
-      'Nothing to redo': 'Нечего повторять',
+      'Deleted': 'Удаление',
+      'Duplicated': 'Дублирование',
+      'Pasted': 'Вставка',      'Nothing to redo': 'Нечего повторять',
       'Redone': 'Повторено',
       'Cut: ': 'Вырезано: ',
       'Copied: ': 'Скопировано: ',
@@ -227,6 +230,7 @@
       /* review.js — сообщения проблем */
       ' — no links and outside frames: unclear what it belongs to.': ' — առանց կապերի և շրջանակներից դուրս՝ հասկանալի չէ, թե ինչին է պատկանում։',
       'Empty node: no title and no content.': 'Դատարկ նոդ՝ ոչ անուն, ոչ բովանդակություն։',
+      'sticky note': 'նշում',
       'Node without a title — it will be missing from the section heading.': 'Անանուն նոդ — բաժնի վերնագրում այն չի լինի։',
       'Contradiction: ': 'Հակասություն՝ ',
       ' is linked both as «=» and as «≠».': ' կապված է թե «=», թե «≠»։',
@@ -305,6 +309,9 @@
       /* state.js */
       'Nothing to undo': 'Վերականգնելու բան չկա',
       'Undone': 'Վերականգնվեց',
+      'Deleted': 'Ջնջել',
+      'Duplicated': 'Կրկնօրինակել',
+      'Pasted': 'Տեղադրել',
       'Nothing to redo': 'Կրկնելու բան չկա',
       'Redone': 'Կրկնվեց',
       'Cut: ': 'Կտրվեց՝ ',
@@ -383,6 +390,7 @@
       /* review.js — сообщения проблем */
       ' — no links and outside frames: unclear what it belongs to.': ' ——没有连线且在分组框之外：不清楚它属于什么。',
       'Empty node: no title and no content.': '空节点：既无标题也无内容。',
+      'sticky note': '便签',
       'Node without a title — it will be missing from the section heading.': '节点没有标题——它不会出现在章节标题中。',
       'Contradiction: ': '矛盾：',
       ' is linked both as «=» and as «≠».': ' 同时以«=»和«≠»相连。',
@@ -461,6 +469,9 @@
       /* state.js */
       'Nothing to undo': '没有可撤销的操作',
       'Undone': '已撤销',
+      'Deleted': '已删除',
+      'Duplicated': '已复制',
+      'Pasted': '已粘贴',
       'Nothing to redo': '没有可重做的操作',
       'Redone': '已重做',
       'Cut: ': '已剪切：',

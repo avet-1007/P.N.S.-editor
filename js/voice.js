@@ -1,7 +1,7 @@
 /* voice.js — голосовой ввод: распознавание речи встроенным движком браузера. */
 (function (PNS) {
   'use strict';
-  var U = PNS.util;
+  var U = PNS.util, T = PNS.T;
 
   var pop = null, ta = null, note = null, dot = null;
   var rec = null, listening = false, openFlag = false;
@@ -12,13 +12,13 @@
     SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
     pop = PNS.el('div', 'voice-pop');
     pop.innerHTML =
-      '<h4><span class="rec-dot" id="voiceDot" style="display:none"></span> Голосовой ввод</h4>' +
-      '<textarea class="voice-ta" placeholder="Нажмите «Говорить» и произнесите текст…"></textarea>' +
+      '<h4><span class="rec-dot" id="voiceDot" style="display:none"></span> ' + T('Voice input') + '</h4>' +
+      '<textarea class="voice-ta" placeholder="' + T('Press «Speak» and dictate your text…') + '"></textarea>' +
       '<div class="p-row" style="margin-top:8px">' +
-      '<button class="btn btn-primary" data-va="rec">Говорить</button>' +
-      '<button class="btn" data-va="copy">Скопировать</button>' +
-      '<button class="btn" data-va="node">В нод</button>' +
-      '<button class="btn btn-ghost" data-va="close">Закрыть</button>' +
+      '<button class="btn btn-primary" data-va="rec">' + T('Speak') + '</button>' +
+      '<button class="btn" data-va="copy">' + T('Copy') + '</button>' +
+      '<button class="btn" data-va="node">' + T('To node') + '</button>' +
+      '<button class="btn btn-ghost" data-va="close">' + T('Close') + '</button>' +
       '</div>' +
       '<div class="voice-note" id="voiceNote"></div>';
     document.getElementById('hud').appendChild(pop);
@@ -26,11 +26,8 @@
     note = pop.querySelector('#voiceNote');
     dot = pop.querySelector('#voiceDot');
 
-    if (!SR) {
-      note.textContent = 'Распознавание речи недоступно в этом браузере. Текст можно диктовать в другом приложении и вставить сюда (Ctrl+V).';
-    } else {
-      note.textContent = 'Диктация использует штатный движок браузера (в Chrome — облачный). Редактор сам по себе ничего в сеть не отправляет.';
-    }
+    // статическая подсказка о доступности распознавания
+    noteDefault();
 
     pop.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-va]');
@@ -39,7 +36,7 @@
       if (a === 'rec') listening ? stopRec() : startRec();
       else if (a === 'copy') {
         PNS.copyText(ta.value).then(function (ok) {
-          PNS.ui.toast(ok ? 'Текст скопирован в буфер' : 'Не удалось скопировать', ok ? 'ok' : 'err');
+          PNS.ui.toast(ok ? T('Text copied to clipboard') : T('Failed to copy'), ok ? 'ok' : 'err');
         });
       } else if (a === 'node') insertToNode();
       else if (a === 'close') api.close();
@@ -50,23 +47,31 @@
     });
   }
 
+  /* подсказка по умолчанию (до старта распознавания) */
+  function noteDefault() {
+    if (!note) return;
+    note.textContent = !SR
+      ? T('Speech recognition is unavailable in this browser. You can dictate text in another app and paste it here (Ctrl+V).')
+      : T('Dictation uses the browser\'s built-in engine (in Chrome — cloud). The editor itself sends nothing to the network.');
+  }
+
   function setUi() {
     if (!pop) return;
     var btn = pop.querySelector('[data-va="rec"]');
-    if (btn) btn.textContent = listening ? 'Стоп' : 'Говорить';
+    if (btn) btn.textContent = listening ? T('Stop') : T('Speak');
     if (dot) dot.style.display = listening ? '' : 'none';
   }
 
   function startRec() {
-    if (!SR) { PNS.ui.toast('Распознавание речи недоступно', 'err'); return; }
+    if (!SR) { PNS.ui.toast(T('Speech recognition unavailable'), 'err'); return; }
     if (listening) return;
     try {
       rec = new SR();
     } catch (e) {
-      PNS.ui.toast('Не удалось запустить распознавание', 'err');
+      PNS.ui.toast(T('Failed to start recognition'), 'err');
       return;
     }
-    rec.lang = 'ru-RU';
+    rec.lang = PNS.i18n.voiceLang();
     rec.interimResults = true;
     rec.continuous = true;
     var base = ta.value ? ta.value.replace(/\s+$/, '') + ' ' : '';
@@ -96,14 +101,14 @@
       setUi();
       if (e.error === 'not-allowed') {
         stalled = true;
-        note.textContent = 'Нет доступа к микрофону — разрешите его в настройках браузера.';
+        note.textContent = T('No microphone access — allow it in your browser settings.');
       } else if (e.error === 'network') {
         stalled = true;
-        note.textContent = 'Движок распознавания недоступен офлайн — текст можно вставить вручную.';
+        note.textContent = T('The recognition engine is unavailable offline — you can paste the text manually.');
       } else if (e.error === 'no-speech') {
-        note.textContent = 'Не расслышал речи — продолжайте говорить.';
+        note.textContent = T('Didn\'t catch any speech — keep talking.');
       } else if (e.error !== 'aborted') {
-        note.textContent = 'Ошибка распознавания: ' + e.error;
+        note.textContent = T('Recognition error: ') + e.error;
       }
     };
     rec.onend = function () {
@@ -133,9 +138,9 @@
       rec.start();
       listening = true;
       setUi();
-      note.textContent = 'Говорите — текст появится в поле.';
+      note.textContent = T('Speak — your text will appear in the field.');
     } catch (e) {
-      note.textContent = 'Не удалось начать запись.';
+      note.textContent = T('Couldn\'t start recording.');
     }
   }
 
@@ -149,20 +154,40 @@
 
   function insertToNode() {
     var text = String(ta.value || '').trim();
-    if (!text) { PNS.ui.toast('Пусто — сначала надиктуйте текст'); return; }
+    if (!text) { PNS.ui.toast(T('Empty — dictate some text first')); return; }
     var sel = PNS.state.selection;
     var obj = sel.length === 1 ? PNS.geom.find(PNS.state.project, sel[0]) : null;
-    if (!obj || obj.k === 'link') { PNS.ui.toast('Выберите один нод — ответ уйдёт в него'); return; }
+    if (!obj || obj.k === 'link') { PNS.ui.toast(T('Select a single node — the answer will go into it')); return; }
     PNS.state.mutate(function () {
       obj.md = (obj.md ? String(obj.md).replace(/\s+$/, '') + '\n\n' : '') + text;
-    }, 'Голосовой ввод');
+    }, T('Voice input'));
     PNS.nodes.renderOne(obj.id);
     PNS.panel.render();
-    PNS.ui.toast('Добавлено в «' + (obj.title || obj.id) + '»', 'ok');
+    PNS.ui.toast(T('Added to ') + '«' + (obj.title || obj.id) + '»', 'ok');
   }
 
   var api = PNS.voice = {
-    init: function () { SR = window.SpeechRecognition || window.webkitSpeechRecognition || null; },
+    init: function () {
+      SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+      // смена языка — пересобрать подсказки открытого окна диктовки
+      PNS.bus.on('lang', function () {
+        if (!pop) return;
+        var h = pop.querySelector('h4');
+        if (h) h.innerHTML = '<span class="rec-dot" id="voiceDot" style="display:none"></span> ' + T('Voice input');
+        dot = pop.querySelector('#voiceDot');
+        if (dot) dot.style.display = listening ? '' : 'none';
+        if (ta) ta.placeholder = T('Press «Speak» and dictate your text…');
+        var btns = pop.querySelectorAll('[data-va]');
+        for (var i = 0; i < btns.length; i++) {
+          var a = btns[i].getAttribute('data-va');
+          if (a === 'rec') btns[i].textContent = listening ? T('Stop') : T('Speak');
+          else if (a === 'copy') btns[i].textContent = T('Copy');
+          else if (a === 'node') btns[i].textContent = T('To node');
+          else if (a === 'close') btns[i].textContent = T('Close');
+        }
+        if (note && !listening) noteDefault();
+      });
+    },
     isOpen: function () { return openFlag; },
     open: function () {
       if (!pop) build();

@@ -2,18 +2,20 @@
 (function (PNS) {
   'use strict';
   var U = PNS.util, G = PNS.geom;
+  var T = PNS.T;
 
+  /* имена и подсказки — английские ключи перевода (потребители оборачивают в T) */
   var TOOLS = [
-    { id: 'select', key: '0', name: 'Выделение', icon: 'select', hint: 'ЛКМ — выбрать, от пустого места — рамка; ПКМ — переместить; от края нода — связь' },
-    { id: 'node', key: '1', name: 'Нод', icon: 'node', hint: 'Протяните прямоугольник; клик/ПКМ — нод по умолчанию' },
-    { id: 'link', key: '2', name: 'Связь', icon: 'link', hint: 'Тяните от объекта к объекту; стрелка у иконки — список типов' },
-    { id: 'group', key: '3', name: 'Группа', icon: 'frame', hint: 'Протяните рамку; ПКМ — рамка по умолчанию; стрелка — Окно' },
-    { id: 'note', key: '4', name: 'Стикер', icon: 'note', hint: 'Клик — поставить стикер (голочка — читает нейросеть)' },
-    { id: 'voice', key: '5', name: 'Голос', icon: 'mic', hint: 'Говорите — текст скопируется; вставьте в нод' },
-    { id: 'status', key: '6', name: 'Статус', icon: 'flag', hint: 'Клик по ноду — цветная метка статуса' },
-    { id: 'order', key: '7', name: 'Порядок чтения', icon: 'order', hint: 'Клики по нодам ставят номера 1, 2, 3…; клик по нумерованному — снять' },
-    { id: 'validate', key: '8', name: 'Проверка', icon: 'check', hint: 'Проверка схемы: список проблем и подсветка' },
-    { id: 'preview', key: '9', name: 'Предпросмотр', icon: 'eye', hint: 'Итоговый PNS-документ в реальном времени' }
+    { id: 'select', key: '0', name: 'Select', icon: 'select', hint: 'Click — select, drag from empty space — frame; right-click — move; drag from node edge — link' },
+    { id: 'node', key: '1', name: 'Node', icon: 'node', hint: 'Drag a rectangle; click/right-click — default node' },
+    { id: 'link', key: '2', name: 'Link', icon: 'link', hint: 'Drag from object to object; the arrow next to the icon — list of types' },
+    { id: 'group', key: '3', name: 'Group', icon: 'frame', hint: 'Drag a frame; right-click — default frame; arrow — Window' },
+    { id: 'note', key: '4', name: 'Sticky note', icon: 'note', hint: 'Click — place a sticky note (checkmark — AI reads it)' },
+    { id: 'voice', key: '5', name: 'Voice', icon: 'mic', hint: 'Speak — the text is copied; paste it into a node' },
+    { id: 'status', key: '6', name: 'Status', icon: 'flag', hint: 'Click a node — colored status mark' },
+    { id: 'order', key: '7', name: 'Read order', icon: 'order', hint: 'Clicks on nodes set numbers 1, 2, 3…; click a numbered node — remove the number' },
+    { id: 'validate', key: '8', name: 'Check', icon: 'check', hint: 'Diagram check: list of problems and highlighting' },
+    { id: 'preview', key: '9', name: 'Preview', icon: 'eye', hint: 'The final PNS document in real time' }
   ];
   PNS.TOOLS = TOOLS;
 
@@ -42,7 +44,7 @@
   function setHint() {
     var t = toolInfo(PNS.state.tool);
     if (PNS.state.tool === 'select') { hintEl.classList.remove('on'); return; }
-    hintEl.innerHTML = '<b>' + U.esc(t.name) + '</b> — ' + U.esc(t.hint);
+    hintEl.innerHTML = '<b>' + U.esc(T(t.name)) + '</b> — ' + U.esc(T(t.hint));
     hintEl.classList.add('on');
   }
 
@@ -89,7 +91,7 @@
       n = PNS.state.newNode(p, x, y, w, h);
       if (pinned) n.autoH = false;   // размер задан протяжкой — не подстраивать под текст
       p.nodes.push(n);
-    }, 'Создание нода');
+    }, T('Node creation'));
     PNS.nodes.renderOne(n.id);
     PNS.nodes.measure();
     PNS.state.select([n.id]);
@@ -103,7 +105,7 @@
     PNS.state.mutate(function () {
       g = PNS.state.newGroup(p, kind, x, y, w, h);
       p.groups.push(g);
-    }, 'Создание ' + (kind === 'window' ? 'окна' : 'рамки'));
+    }, T(kind === 'window' ? 'Window creation' : 'Frame creation'));
     PNS.nodes.renderOne(g.id);
     PNS.state.select([g.id]);
     if (PNS.minimap) PNS.minimap.render();
@@ -125,7 +127,7 @@
       s = PNS.state.newNote(p, x - 20, y - 20, 210, 130);
       s.attachTo = attach;
       p.notes.push(s);
-    }, 'Создание стикера');
+    }, T('Sticky note creation'));
     PNS.nodes.renderOne(s.id);
     PNS.state.select([s.id]);
     if (PNS.minimap) PNS.minimap.render();
@@ -161,13 +163,13 @@
     var from = d.from, to = hit.obj;
     if (PNS.geom.chain(p, from.id).indexOf(to.id) >= 0 || PNS.geom.chain(p, to.id).indexOf(from.id) >= 0) {
       // цикл вложения запрещён
-      PNS.ui.toast('Нельзя связывать объект с его же содержимым', 'err');
+      PNS.ui.toast(T('Cannot link an object to its own contents'), 'err');
       return;
     }
     var exists = p.links.some(function (l) {
       return l.from === from.id && l.to === to.id && l.type === PNS.state.linkType;
     });
-    if (exists) { PNS.ui.toast('Такая связь уже есть'); return; }
+    if (exists) { PNS.ui.toast(T('This link already exists')); return; }
     // запоминаем стороны: концы встанут в центр этой стороны, кривая выйдет по нормали
     var wDrop = PNS.canvas.toWorld(e.clientX, e.clientY);
     var fs = d.side || G.facingSide(G.rect(p, from), d.start);
@@ -178,7 +180,7 @@
       link.fs = fs;
       link.ts = ts;
       p.links.push(link);
-    }, 'Создание связи');
+    }, T('Link creation'));
     PNS.links.renderOne(link.id);
     PNS.state.select([link.id]);
     if (PNS.minimap) PNS.minimap.render();
@@ -190,34 +192,34 @@
     if (!hit) {
       var w = worldOf(e);
       PNS.ui.menu(x, y, [
-        { label: 'Создать нод здесь', ic: 'node', key: '1', onClick: function () { createNodeAt(snap(w.x) - 120, snap(w.y) - 70, 240, 140); } },
-        { label: 'Вставить из буфера', ic: 'paste', key: 'Ctrl+V', onClick: function () { PNS.main.pasteFromClipboard(); } },
+        { label: T('Create node here'), ic: 'node', key: '1', onClick: function () { createNodeAt(snap(w.x) - 120, snap(w.y) - 70, 240, 140); } },
+        { label: T('Paste from clipboard'), ic: 'paste', key: 'Ctrl+V', onClick: function () { PNS.main.pasteFromClipboard(); } },
         { sep: true },
-        { label: 'Выделить всё', ic: 'select', key: 'Ctrl+A', onClick: function () { PNS.main.selectAll(); } },
-        { label: 'Вписать всё', ic: 'fit', key: 'Home', onClick: function () { PNS.canvas.fitAll(); } }
+        { label: T('Select all'), ic: 'select', key: 'Ctrl+A', onClick: function () { PNS.main.selectAll(); } },
+        { label: T('Fit all'), ic: 'fit', key: 'Home', onClick: function () { PNS.canvas.fitAll(); } }
       ]);
       return;
     }
     var o = hit.obj;
     if (o.k === 'link') {
       PNS.state.select([o.id]);
-      var items = [{ header: 'Связь ' + o.from + ' ' + o.type + ' ' + o.to }];
+      var items = [{ header: T('Link') + ' ' + o.from + ' ' + o.type + ' ' + o.to }];
       PNS.LINK_TYPES.forEach(function (t) {
         items.push({
-          label: t.name, glyph: true, ic: t.id, key: t.id === o.type ? '✓' : '',
+          label: T(t.name), glyph: true, ic: t.id, key: t.id === o.type ? '✓' : '',
           onClick: function () { setLinkType(o, t.id); }
         });
       });
       items.push({ sep: true });
-      items.push({ label: 'Подпись…', ic: 'doc', onClick: function () { PNS.tools.editLabel(o.id); } });
-      items.push({ label: 'Убрать reroute-точки', ic: 'close', onClick: function () {
-        PNS.state.mutate(function () { o.points = []; }, 'Очистка маршрута');
+      items.push({ label: T('Label…'), ic: 'doc', onClick: function () { PNS.tools.editLabel(o.id); } });
+      items.push({ label: T('Remove reroute points'), ic: 'close', onClick: function () {
+        PNS.state.mutate(function () { o.points = []; }, T('Route clearing'));
         PNS.links.renderOne(o.id);
       } });
-      items.push({ label: 'Удалить связь', ic: 'trash', danger: true, key: 'Del', onClick: function () {
+      items.push({ label: T('Delete link'), ic: 'trash', danger: true, key: 'Del', onClick: function () {
         PNS.state.mutate(function () {
           PNS.state.project.links = PNS.state.project.links.filter(function (l) { return l.id !== o.id; });
-        }, 'Удаление связи');
+        }, T('Link deletion'));
         PNS.links.clear(); PNS.links.renderAll();
         PNS.state.clearSelection();
       } });
@@ -228,53 +230,53 @@
     var sel = PNS.state.selection;
     var items2 = [];
     if (o.k === 'node') {
-      items2.push({ label: 'Редактировать', ic: 'doc', key: 'Enter', onClick: function () { PNS.panel.focusEditor(); } });
-      items2.push({ label: 'Дублировать', ic: 'copy', key: 'Ctrl+D', onClick: function () { PNS.state.duplicateSelection(); PNS.nodes.renderAll(); PNS.links.renderAll(); } });
-      items2.push({ label: 'Дочерний нод + связь', ic: 'plus', key: 'Tab', onClick: function () { PNS.tools.createChild(); } });
+      items2.push({ label: T('Edit'), ic: 'doc', key: 'Enter', onClick: function () { PNS.panel.focusEditor(); } });
+      items2.push({ label: T('Duplicate selection'), ic: 'copy', key: 'Ctrl+D', onClick: function () { PNS.state.duplicateSelection(); PNS.nodes.renderAll(); PNS.links.renderAll(); } });
+      items2.push({ label: T('Child node + link'), ic: 'plus', key: 'Tab', onClick: function () { PNS.tools.createChild(); } });
       items2.push({ sep: true });
-      items2.push({ header: 'Статус' });
+      items2.push({ header: T('Status') });
       PNS.STATUSES.forEach(function (st) {
-        items2.push({ label: st.id, glyph: true, ic: '●', key: o.status === st.id ? '✓' : '', onClick: function () { setStatus(o, st.id); } });
+        items2.push({ label: T(st.id), glyph: true, ic: '●', key: o.status === st.id ? '✓' : '', onClick: function () { setStatus(o, st.id); } });
       });
-      items2.push({ label: 'Снять статус', ic: 'close', onClick: function () { setStatus(o, ''); } });
+      items2.push({ label: T('Clear status'), ic: 'close', onClick: function () { setStatus(o, ''); } });
       items2.push({ sep: true });
     }
     if (o.k === 'frame' || o.k === 'window') {
-      items2.push({ label: o.collapsed ? 'Развернуть' : 'Свернуть', ic: o.collapsed ? 'chevR' : 'chevD', onClick: function () { toggleCollapse(o); } });
-      items2.push({ label: 'Редактировать', ic: 'doc', onClick: function () { PNS.panel.focusEditor(); } });
+      items2.push({ label: o.collapsed ? T('Expand') : T('Collapse'), ic: o.collapsed ? 'chevR' : 'chevD', onClick: function () { toggleCollapse(o); } });
+      items2.push({ label: T('Edit'), ic: 'doc', onClick: function () { PNS.panel.focusEditor(); } });
       items2.push({ sep: true });
     }
-    items2.push({ label: o.locked ? 'Разблокировать' : 'Заблокировать', ic: o.locked ? 'unlock' : 'lock', key: 'L', onClick: function () { toggleLock(o); } });
-    items2.push({ label: o.inPrompt === false ? 'Включить в промпт' : 'Убрать из промпта', ic: o.inPrompt === false ? 'eye' : 'eye-off', onClick: function () { togglePrompt(o); } });
-    items2.push({ label: 'Копировать', ic: 'copy', key: 'Ctrl+C', onClick: function () { PNS.state.copySelection(false); } });
-    items2.push({ label: 'Дублировать', ic: 'copy', key: 'Ctrl+D', onClick: function () { PNS.state.duplicateSelection(); PNS.nodes.renderAll(); PNS.links.renderAll(); } });
+    items2.push({ label: o.locked ? T('Unlock') : T('Lock'), ic: o.locked ? 'unlock' : 'lock', key: 'L', onClick: function () { toggleLock(o); } });
+    items2.push({ label: o.inPrompt === false ? T('Include in prompt') : T('Remove from prompt'), ic: o.inPrompt === false ? 'eye' : 'eye-off', onClick: function () { togglePrompt(o); } });
+    items2.push({ label: T('Copy'), ic: 'copy', key: 'Ctrl+C', onClick: function () { PNS.state.copySelection(false); } });
+    items2.push({ label: T('Duplicate selection'), ic: 'copy', key: 'Ctrl+D', onClick: function () { PNS.state.duplicateSelection(); PNS.nodes.renderAll(); PNS.links.renderAll(); } });
     items2.push({ sep: true });
-    items2.push({ label: 'Удалить', ic: 'trash', danger: true, key: 'Del', onClick: function () { PNS.state.deleteSelection(); PNS.nodes.renderAll(); PNS.links.renderAll(); if (PNS.minimap) PNS.minimap.render(); } });
+    items2.push({ label: T('Remove'), ic: 'trash', danger: true, key: 'Del', onClick: function () { PNS.state.deleteSelection(); PNS.nodes.renderAll(); PNS.links.renderAll(); if (PNS.minimap) PNS.minimap.render(); } });
     PNS.ui.menu(x, y, items2);
   }
 
   function setLinkType(link, type) {
-    PNS.state.mutate(function () { link.type = type; }, 'Тип связи');
+    PNS.state.mutate(function () { link.type = type; }, T('Link type'));
     PNS.links.renderOne(link.id);
     PNS.panel.render();
   }
   function setStatus(o, st) {
-    PNS.state.mutate(function () { o.status = st; }, 'Статус');
+    PNS.state.mutate(function () { o.status = st; }, T('Status'));
     PNS.nodes.renderOne(o.id);
     PNS.panel.render();
   }
   function toggleCollapse(o) {
-    PNS.state.mutate(function () { o.collapsed = !o.collapsed; }, 'Сворачивание');
+    PNS.state.mutate(function () { o.collapsed = !o.collapsed; }, T('Collapsing'));
     PNS.nodes.setCollapsed(o.id, o.collapsed);
     PNS.panel.render();
   }
   function toggleLock(o) {
-    PNS.state.mutate(function () { o.locked = !o.locked; }, 'Блокировка');
+    PNS.state.mutate(function () { o.locked = !o.locked; }, T('Locking'));
     PNS.nodes.renderOne(o.id);
     PNS.panel.render();
   }
   function togglePrompt(o) {
-    PNS.state.mutate(function () { o.inPrompt = o.inPrompt === false; }, 'Читает нейросеть');
+    PNS.state.mutate(function () { o.inPrompt = o.inPrompt === false; }, T('AI reads it'));
     PNS.nodes.renderOne(o.id);
     PNS.panel.render();
   }
@@ -339,11 +341,11 @@
           var l = G.find(PNS.state.project, id);
           if (l && l.k === 'link') { l.type = PNS.nextLinkType(l.type); PNS.links.renderOne(l.id); changed = true; }
         });
-        if (changed) { PNS.state.commit('Тип связи'); PNS.panel.render(); }
+        if (changed) { PNS.state.commit(T('Link type')); PNS.panel.render(); }
         else {
           PNS.state.linkType = PNS.nextLinkType(PNS.state.linkType);
           PNS.bus.emit('linktype');
-          PNS.ui.toast('Тип связи по умолчанию: ' + PNS.state.linkType);
+          PNS.ui.toast(T('Default link type: ') + PNS.state.linkType);
         }
         break;
       }
@@ -357,7 +359,7 @@
         PNS.state.focusMode = !PNS.state.focusMode;
         PNS.select.applyFilters();
         PNS.bus.emit('view');
-        PNS.ui.toast(PNS.state.focusMode ? 'Фокус-режим включён' : 'Фокус-режим выключен');
+        PNS.ui.toast(PNS.state.focusMode ? T('Focus mode on') : T('Focus mode off'));
         break;
       case '?':
         e.preventDefault();
@@ -393,14 +395,14 @@
   function createChild() {
     var p = PNS.state.project;
     var o = selectedSingle();
-    if (!o || o.k !== 'node') { PNS.ui.toast('Выберите один нод'); return; }
+    if (!o || o.k !== 'node') { PNS.ui.toast(T('Select a single node')); return; }
     var child = null, link = null;
     PNS.state.mutate(function () {
       child = PNS.state.newNode(p, o.x, o.y + (o.collapsed ? PNS.HEAD_H : o.h) + 60, 240, 140);
       p.nodes.push(child);
       link = PNS.state.newLink(p, o.id, child.id, PNS.state.linkType);
       p.links.push(link);
-    }, 'Дочерний нод');
+    }, T('Child node'));
     PNS.nodes.renderOne(child.id);
     PNS.nodes.measure();
     PNS.links.renderOne(link.id);
@@ -436,7 +438,7 @@
       if (commit) {
         var val = input.textContent.trim();
         if (val !== link.label) {
-          PNS.state.mutate(function () { link.label = val; }, 'Подпись связи');
+          PNS.state.mutate(function () { link.label = val; }, T('Link label'));
           PNS.links.renderOne(link.id);
           PNS.panel.render();
         }
@@ -487,6 +489,8 @@
       canvasEl.addEventListener('click', onActClick);
       document.addEventListener('keydown', onKeyDown);
       document.addEventListener('keyup', onKeyUp);
+      /* смена языка: перерисовать постоянную подсказку инструмента */
+      PNS.bus.on('lang', function () { setHint(); });
     }
   };
 
@@ -539,26 +543,26 @@
     }
     if (tool === 'status') {
       if (e.button !== 0) return;
-      if (!hit || (hit.obj.k !== 'node')) { PNS.ui.toast('Кликните по ноду'); return; }
+      if (!hit || (hit.obj.k !== 'node')) { PNS.ui.toast(T('Click a node')); return; }
       var o = hit.obj;
       PNS.state.select([o.id]);
-      var items = [{ header: 'Статус — ' + (o.title || o.id) }];
+      var items = [{ header: T('Status') + ' — ' + (o.title || o.id) }];
       PNS.STATUSES.forEach(function (st) {
-        items.push({ label: st.id, glyph: true, ic: '●', key: o.status === st.id ? '✓' : '', onClick: function () { setStatus(o, st.id); } });
+        items.push({ label: T(st.id), glyph: true, ic: '●', key: o.status === st.id ? '✓' : '', onClick: function () { setStatus(o, st.id); } });
       });
-      items.push({ label: 'Снять статус', ic: 'close', onClick: function () { setStatus(o, ''); } });
+      items.push({ label: T('Clear status'), ic: 'close', onClick: function () { setStatus(o, ''); } });
       PNS.ui.menu(e.clientX, e.clientY, items);
       return;
     }
     if (tool === 'order') {
       if (e.button !== 0) return;
-      if (!hit || hit.obj.k !== 'node') { PNS.ui.toast('Кликайте по нодам'); return; }
+      if (!hit || hit.obj.k !== 'node') { PNS.ui.toast(T('Click the nodes')); return; }
       var n = hit.obj;
       PNS.state.mutate(function () {
         if (n.readOrder != null) n.readOrder = null;
         else n.readOrder = PNS.state.nextReadOrder();
         PNS.state.compactReadOrder();
-      }, 'Порядок чтения');
+      }, T('Read order'));
       PNS.nodes.renderAll();
       PNS.links.renderAll();
       PNS.panel.render();
@@ -666,7 +670,7 @@
       el.removeEventListener('keydown', onKey, true);
       var val = el.textContent.trim();
       if (commit && val !== w.title) {
-        PNS.state.mutate(function () { w.title = val; }, 'Переименование окна');
+        PNS.state.mutate(function () { w.title = val; }, T('Window rename'));
         PNS.nodes.renderOne(w.id);
         PNS.panel.render();
       } else if (!commit) {
@@ -691,23 +695,24 @@
     var o = id ? G.find(PNS.state.project, id) : null;
     var a = act.getAttribute('data-act');
     if (a === 'note-eye' && o) {
-      PNS.state.mutate(function () { o.inPrompt = o.inPrompt === false; }, 'Стикер: читает нейросеть');
+      PNS.state.mutate(function () { o.inPrompt = o.inPrompt === false; }, T('Sticky note: AI reads it'));
       PNS.nodes.renderOne(o.id);
       PNS.panel.render();
     } else if (a === 'eye' && o) {
-      PNS.state.mutate(function () { o.inPrompt = o.inPrompt === false; }, 'Читает нейросеть');
+      PNS.state.mutate(function () { o.inPrompt = o.inPrompt === false; }, T('AI reads it'));
       PNS.nodes.renderOne(o.id);
       PNS.panel.render();
     } else if (a === 'collapse' && o) {
-      PNS.state.mutate(function () { o.collapsed = !o.collapsed; }, 'Сворачивание');
+      PNS.state.mutate(function () { o.collapsed = !o.collapsed; }, T('Collapsing'));
       PNS.nodes.setCollapsed(o.id, o.collapsed);
       PNS.panel.render();
     } else if (a === 'w-collapse' && o) {
-      PNS.state.mutate(function () { o.collapsed = !o.collapsed; }, 'Сворачивание окна');
+      PNS.state.mutate(function () { o.collapsed = !o.collapsed; }, T('Window collapsing'));
       PNS.nodes.setCollapsed(o.id, o.collapsed);
       PNS.panel.render();
     } else if (a === 'w-clear' && o) {
-      PNS.ui.confirm('Удалить все ноды, связи и стикеры внутри окна «' + o.title + '»? Окно останется. Отмена — Ctrl+Z.', 'Удалить всё внутри')
+      PNS.ui.confirm(T('Delete all nodes, links and sticky notes inside the window') + ' «' + o.title + '»? ' +
+        T('The window stays. Undo — Ctrl+Z.'), T('Delete everything inside'))
         .then(function (ok) {
           if (!ok) return;
           PNS.state.mutate(function () {
@@ -719,10 +724,10 @@
             p.groups = p.groups.filter(function (g) { return !inside[g.id]; });
             p.links = p.links.filter(function (l) { return !inside[l.from] && !inside[l.to]; });
             p.notes.forEach(function (s) { if (s.attachTo && inside[s.attachTo]) s.attachTo = null; });
-          }, 'Очистка окна');
+          }, T('Window clearing'));
           PNS.nodes.renderAll(); PNS.links.renderAll();
           if (PNS.minimap) PNS.minimap.render();
-          PNS.ui.toast('Содержимое окна удалено (Ctrl+Z — вернуть)', 'ok');
+          PNS.ui.toast(T('Window contents deleted (Ctrl+Z to undo)'), 'ok');
         });
     } else if (a === 'w-close' && o) {
       PNS.state.mutate(function () {
@@ -730,7 +735,7 @@
         p.groups = p.groups.filter(function (g) { return g.id !== o.id; });
         p.links = p.links.filter(function (l) { return l.from !== o.id && l.to !== o.id; });
         p.notes.forEach(function (s) { if (s.attachTo === o.id) s.attachTo = null; });
-      }, 'Закрытие окна');
+      }, T('Window closing'));
       PNS.state.clearSelection();
       PNS.nodes.renderAll(); PNS.links.renderAll();
       if (PNS.minimap) PNS.minimap.render();

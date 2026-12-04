@@ -1,7 +1,7 @@
 /* review.js — правая панель: проверка схемы, предпросмотр промпта, «ревизор» (советы). */
 (function (PNS) {
   'use strict';
-  var U = PNS.util, G = PNS.geom;
+  var U = PNS.util, G = PNS.geom, T = PNS.T;
 
   var panel = null, tabsEl = null, bodyEl = null;
   var cur = null;                 // 'validate' | 'preview' | 'review'
@@ -9,9 +9,9 @@
   var taskText = '';              // текст задачи для режима задачи
 
   var TABS = [
-    { id: 'validate', name: 'Проверка' },
-    { id: 'preview', name: 'Предпросмотр' },
-    { id: 'review', name: 'Ревизор' }
+    { id: 'validate', name: 'Check' },
+    { id: 'preview', name: 'Preview' },
+    { id: 'review', name: 'Inspector' }
   ];
 
   function isOpen() { return !!panel && panel.classList.contains('on'); }
@@ -35,22 +35,23 @@
     PNS.nodes.setIssues(idSet);
     PNS.links.setIssues({});
 
-    var h = '<div class="risk-badge risk-' + res.risk + '">Риск: ' +
-      U.esc(PNS.validate.RISK[res.risk]) + ' · ошибок: ' + res.errors +
-      ' · предупреждений: ' + res.warnings + '</div>';
+    var h = '<div class="risk-badge risk-' + res.risk + '">' +
+      (res.risk === 'high' ? T('Risk: high') : res.risk === 'mid' ? T('Risk: medium') : T('Risk: low')) +
+      T(' · errors: ') + res.errors +
+      T(' · warnings: ') + res.warnings + '</div>';
     h += '<div class="rp-actions">' +
-      '<button class="btn sm" data-ra="recheck">Перепроверить</button>' +
-      '<button class="btn sm btn-ghost" data-ra="unhighlight">Снять подсветку</button>' +
+      '<button class="btn sm" data-ra="recheck">' + T('Recheck') + '</button>' +
+      '<button class="btn sm btn-ghost" data-ra="unhighlight">' + T('Remove highlight') + '</button>' +
       '</div>';
     if (!res.issues.length) {
-      return h + '<div class="issue-item ok"><div class="ii-msg">Проблем не найдено — схема согласована.</div></div>';
+      return h + '<div class="issue-item ok"><div class="ii-msg">' + T('No problems found — the diagram is consistent.') + '</div></div>';
     }
     res.issues.forEach(function (it) {
       h += '<div class="issue-item' + (it.sev === 'err' ? ' err' : '') + '">' +
         '<div class="ii-msg">' + U.esc(it.msg) + '</div>' +
         '<div class="ii-obj">' + U.esc(it.title || '—') + (it.objId ? ' · ' + it.objId : '') + '</div>' +
         (it.objId ? '<div class="ii-act"><button class="btn sm btn-ghost" data-ra="goto" data-id="' +
-          it.objId + '">Показать</button></div>' : '') +
+          it.objId + '">' + T('Show') + '</button></div>' : '') +
         '</div>';
     });
     return h;
@@ -63,31 +64,31 @@
 
     if (pmode === 'selection') {
       if (!PNS.state.selection.length) {
-        hint = 'Ничего не выделено — показан весь проект. Выделите объекты, чтобы сузить промпт.';
+        hint = T('Nothing selected — showing the whole project. Select objects to narrow the prompt.');
         text = PNS.export.all(p);
       } else text = PNS.export.selection(p, PNS.state.selection);
     } else if (pmode === 'task') {
       var n = singleNode();
-      if (!taskText) hint = 'Укажите текст задачи — он попадёт в блок «## ЗАДАЧА».';
-      else if (!n) hint = 'Выберите ровно один нод — задача собирается вокруг него.';
+      if (!taskText) hint = T('Specify the task text — it goes into the «## ЗАДАЧА» block.');
+      else if (!n) hint = T('Select exactly one node — the task is built around it.');
       else text = PNS.export.task(p, n.id, taskText, 2);
     } else text = PNS.export.all(p);
 
     var h = '<div class="rp-actions"><div class="seg" style="flex:1">' +
-      '<button data-pm="all" class="' + (pmode === 'all' ? 'on' : '') + '">Весь проект</button>' +
-      '<button data-pm="selection" class="' + (pmode === 'selection' ? 'on' : '') + '">Выделенное</button>' +
-      '<button data-pm="task" class="' + (pmode === 'task' ? 'on' : '') + '">Задача</button>' +
+      '<button data-pm="all" class="' + (pmode === 'all' ? 'on' : '') + '">' + T('Whole project') + '</button>' +
+      '<button data-pm="selection" class="' + (pmode === 'selection' ? 'on' : '') + '">' + T('Selection') + '</button>' +
+      '<button data-pm="task" class="' + (pmode === 'task' ? 'on' : '') + '">' + T('Task') + '</button>' +
       '</div></div>';
     h += '<div class="rp-actions">' +
-      '<button class="btn sm btn-primary" data-ra="copy-prompt">Копировать промпт</button>' +
-      '<button class="btn sm" data-ra="copy-file">Скопировать .pns.md</button>' +
-      '<button class="btn sm" data-ra="download">Скачать файл</button>' +
-      (pmode === 'task' ? '<button class="btn sm btn-ghost" data-ra="set-task">Текст задачи…</button>' : '') +
+      '<button class="btn sm btn-primary" data-ra="copy-prompt">' + T('Copy prompt') + '</button>' +
+      '<button class="btn sm" data-ra="copy-file">' + T('Copy .pns.md') + '</button>' +
+      '<button class="btn sm" data-ra="download">' + T('Download file') + '</button>' +
+      (pmode === 'task' ? '<button class="btn sm btn-ghost" data-ra="set-task">' + T('Task text…') + '</button>' : '') +
       '</div>';
     if (hint) h += '<div class="hint" style="margin-bottom:8px">' + U.esc(hint) + '</div>';
     if (text == null) return h;
     h += '<div class="rp-actions"><span class="tok-chip">~' +
-      PNS.export.tokens(text) + ' ток. · ' + text.length + ' симв.</span></div>';
+      PNS.export.tokens(text) + T(' tok. · ') + text.length + T(' chars.') + '</span></div>';
     h += '<div class="rp-doc">' + U.esc(text) + '</div>';
     return h;
   }
@@ -100,15 +101,15 @@
     var limit = PNS.tokens.ctxLimit(p.settings.ctx);
 
     var h = '<div class="rp-actions">' +
-      '<span class="tok-chip' + (limit && total > limit ? ' over' : '') + '">~' + total + ' ток.</span>' +
-      '<span class="tok-chip">' + p.nodes.length + ' нодов</span>' +
-      '<span class="tok-chip">' + p.links.length + ' связей</span>' +
-      '<span class="tok-chip">' + p.groups.length + ' групп</span>' +
-      '<span class="tok-chip">' + p.notes.length + ' стикеров</span>' +
+      '<span class="tok-chip' + (limit && total > limit ? ' over' : '') + '">~' + total + T(' tok.') + '</span>' +
+      '<span class="tok-chip">' + p.nodes.length + T(' nodes') + '</span>' +
+      '<span class="tok-chip">' + p.links.length + T(' links') + '</span>' +
+      '<span class="tok-chip">' + p.groups.length + T(' groups') + '</span>' +
+      '<span class="tok-chip">' + p.notes.length + T(' sticky notes') + '</span>' +
       '</div>';
     h += '<div class="rp-actions">' +
-      '<button class="btn sm" data-ra="tab-validate">Открыть проверку</button>' +
-      '<button class="btn sm" data-ra="tab-preview">Предпросмотр</button>' +
+      '<button class="btn sm" data-ra="tab-validate">' + T('Open check') + '</button>' +
+      '<button class="btn sm" data-ra="tab-preview">' + T('Preview') + '</button>' +
       '</div>';
 
     var tips = [];
@@ -116,44 +117,44 @@
       return res.issues.filter(function (i) { return i.code === code; }).length;
     }
     if (!String(p.projectMd || '').trim()) {
-      tips.push(['err', 'Нет описания PROJECT: нейросеть не знает целей, ограничения и тон. Напишите пару предложений в левой панели.']);
+      tips.push(['err', T('No PROJECT description: the AI does not know the goals, constraints and tone. Write a couple of sentences in the left panel.')]);
     }
     if (limit && total > limit) {
-      tips.push(['err', 'Промпт не влезает в контекст ' + p.settings.ctx + ' (~' + total + ' из ' + limit + '). Разбейте проект или отключите лишние ветки.']);
+      tips.push(['err', T('The prompt does not fit the ') + p.settings.ctx + T(' context (~') + total + T(' of ') + limit + T('). Split the project or disable extra branches.')]);
     } else if (limit && total > limit * 0.75) {
-      tips.push(['', 'Промпт занимает ~' + Math.round(total / limit * 100) + '% контекста — держите запас на ответ.']);
+      tips.push(['', T('Prompt takes ~') + Math.round(total / limit * 100) + T('% of the context — keep headroom for the answer.')]);
     }
     if (res.errors) {
-      tips.push(['err', 'Проверка нашла ' + res.errors + ' ошибок — исправьте их в первую очередь, иначе схема читается криво.']);
+      tips.push(['err', T('Validation found ') + res.errors + T(' errors — fix them first, otherwise the diagram reads badly.')]);
     }
     var noOrder = p.nodes.filter(function (n) { return n.readOrder == null; }).length;
     if (p.nodes.length > 4 && noOrder) {
-      tips.push(['', noOrder + ' нодов без порядка чтения: задайте номера (инструмент 7), чтобы нейросеть читала в нужной последовательности.']);
+      tips.push(['', noOrder + T(' nodes without read order: assign numbers (tool 7) so the AI reads them in the right sequence.')]);
     }
     if (count('ambiguousLink')) {
-      tips.push(['', count('ambiguousLink') + ' неоднозначных связей (≈, ⇢, ⊥) без подписи — добавьте уточнение, что именно имеется в виду.']);
+      tips.push(['', count('ambiguousLink') + T(' ambiguous links (≈, ⇢, ⊥) without labels — add clarification of what is meant.')]);
     }
     if (count('duplicateTitle')) {
-      tips.push(['', 'Одинаковые названия нодов ломают ссылки [[...]] — переименуйте дубликаты.']);
+      tips.push(['', T('Duplicate node titles break [[...]] links — rename the duplicates.')]);
     }
     if (count('badWiki')) {
-      tips.push(['', 'Есть ссылки [[...]] на несуществующие ноды — либо создайте нод, либо уберите ссылку.']);
+      tips.push(['', T('There are [[...]] links to missing nodes — either create the node or remove the link.')]);
     }
     if (count('isolated')) {
-      tips.push(['', count('isolated') + ' одиноких нодов без связей и рамок — привяжите их к схеме или удалите.']);
+      tips.push(['', count('isolated') + T(' lonely nodes without links and frames — attach them to the diagram or delete them.')]);
     }
     if (count('longNode')) {
-      tips.push(['', count('longNode') + ' длинных нодов — разбейте, иначе нейросеть начнёт терять середину.']);
+      tips.push(['', count('longNode') + T(' long nodes — split them, otherwise the AI will start losing the middle.')]);
     }
     var hidden = G.all(p).filter(function (o) { return o.inPrompt === false; }).length;
     if (hidden) {
-      tips.push(['ok', hidden + ' объект(ов) скрыты от промпта (PRIVATE) — убедитесь, что это намеренно.']);
+      tips.push(['ok', hidden + T(' objects hidden from the prompt (PRIVATE) — make sure this is intentional.')]);
     }
     if (!p.glossary.length && p.nodes.length > 8) {
-      tips.push(['ok', 'Словарь пуст. Если в проекте есть термины — определите их один раз в GLOSSARY.']);
+      tips.push(['ok', T('The glossary is empty. If the project has terms, define them once in GLOSSARY.')]);
     }
     if (res.risk === 'low' && !res.errors) {
-      tips.push(['ok', 'Схема в порядке: ошибок нет, структура читается. Можно копировать промпт.']);
+      tips.push(['ok', T('The diagram is fine: no errors, the structure reads well. You can copy the prompt.')]);
     }
 
     h += tips.map(function (t) {
@@ -168,7 +169,7 @@
     if (!isOpen()) return;
     tabsEl.innerHTML = TABS.map(function (t) {
       return '<button class="rp-tab' + (cur === t.id ? ' on' : '') + '" data-tab="' + t.id + '">' +
-        t.name + '</button>';
+        T(t.name) + '</button>';
     }).join('');
     bodyEl.innerHTML = cur === 'validate' ? validateBody()
       : cur === 'preview' ? previewBody()
@@ -186,7 +187,7 @@
   }
 
   function askTask() {
-    PNS.ui.ask('Текст задачи', 'Что должна сделать нейросеть?', taskText).then(function (v) {
+    PNS.ui.ask(T('Task text'), T('What should the AI do?'), taskText).then(function (v) {
       if (v == null) return;
       taskText = v;
       render();
@@ -249,6 +250,8 @@
       bodyEl.addEventListener('click', onBodyClick);
       PNS.bus.on('project', function () { if (isOpen()) render(); });
       PNS.bus.on('selection', function () { if (isOpen()) render(); });
+      // смена языка — пересобрать открытую панель
+      PNS.bus.on('lang', function () { if (isOpen()) render(); });
     }
   };
 })(window.PNS);

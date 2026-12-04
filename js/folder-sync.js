@@ -2,7 +2,7 @@
    Если браузер API не поддерживает (Firefox) — запасной путь: обычное открытие и скачивание файла. */
 (function (PNS) {
   'use strict';
-  var U = PNS.util;
+  var U = PNS.util, T = PNS.T;
 
   var dirHandle = null, fileHandle = null, fileName = null;
   var cachedFiles = [];
@@ -50,10 +50,10 @@
       fileName = handle.name;
       PNS.state.setProject(res.project);
       showWarnings(res);
-      PNS.ui.toast('Открыт файл ' + handle.name, 'ok');
+      PNS.ui.toast(T('Opened file ') + handle.name, 'ok');
       return true;
     }).catch(function (e) {
-      PNS.ui.toast('Не удалось прочитать файл: ' + (e && e.message || e), 'err');
+      PNS.ui.toast(T('Couldn\'t read the file: ') + (e && e.message || e), 'err');
       return false;
     });
   }
@@ -63,29 +63,29 @@
     return fileHandle.createWritable().then(function (w) {
       return w.write(text).then(function () { return w.close(); });
     }).then(function () {
-      PNS.ui.toast('Сохранено в ' + fileName, 'ok');
+      PNS.ui.toast(T('Saved to ') + fileName, 'ok');
       return true;
     }).catch(function (e) {
-      PNS.ui.toast('Ошибка записи: ' + (e && e.message || e), 'err');
+      PNS.ui.toast(T('Write error: ') + (e && e.message || e), 'err');
       return false;
     });
   }
 
   function showFileList(files) {
-    var body = '<div class="hint" style="margin-bottom:8px">Папка: ' +
-      U.esc(dirHandle ? dirHandle.name : '—') + ' · файлов .pns.md: ' + files.length + '</div>';
+    var body = '<div class="hint" style="margin-bottom:8px">' + T('Folder: ') +
+      U.esc(dirHandle ? dirHandle.name : '—') + T(' · files .pns.md: ') + files.length + '</div>';
     if (!files.length) {
-      body += '<div class="hint">В папке пока нет файлов .pns.md — сохраните текущий проект, чтобы создать первый.</div>';
+      body += '<div class="hint">' + T('No .pns.md files in the folder yet — save the current project to create the first one.') + '</div>';
     }
     files.forEach(function (f, i) {
       body += '<div class="backlink" data-fi="' + i + '">' + U.esc(f.name) + '</div>';
     });
     var m = PNS.ui.modal({
-      title: 'Файлы папки',
+      title: T('Files in folder'),
       body: body,
       buttons: [
-        { label: 'Сохранить сюда', kind: 'primary', onClick: function (a) { a.close(); saveToDirectory(); } },
-        { label: 'Закрыть' }
+        { label: T('Save here'), kind: 'primary', onClick: function (a) { a.close(); saveToDirectory(); } },
+        { label: T('Close') }
       ]
     });
     m.body.addEventListener('click', function (e) {
@@ -98,7 +98,7 @@
   }
 
   function openDirectory() {
-    if (!dirSupported()) { PNS.ui.toast('Папка недоступна в этом браузере — используйте «Открыть файл»', 'err'); return; }
+    if (!dirSupported()) { PNS.ui.toast(T('Folder access is unavailable in this browser — use «Open file»'), 'err'); return; }
     window.showDirectoryPicker({ mode: 'readwrite' }).then(function (h) {
       dirHandle = h;
       return listFiles();
@@ -106,7 +106,7 @@
       showFileList(files);
     }).catch(function (e) {
       if (e && (e.name === 'AbortError' || e.name === 'NotAllowedError')) return;
-      PNS.ui.toast('Не удалось открыть папку: ' + (e && e.message || e), 'err');
+      PNS.ui.toast(T('Couldn\'t open the folder: ') + (e && e.message || e), 'err');
     });
   }
 
@@ -116,14 +116,14 @@
     if (!saveSupported()) { PNS.main.download(text, fileName || 'project.pns.md'); return; }
     window.showSaveFilePicker({
       suggestedName: fileName || 'project.pns.md',
-      types: [{ description: 'PNS-документ', accept: { 'text/markdown': ['.md'] } }]
+      types: [{ description: T('PNS document'), accept: { 'text/markdown': ['.md'] } }]
     }).then(function (h) {
       fileHandle = h;
       fileName = h.name;
       return write(text);
     }).catch(function (e) {
       if (e && (e.name === 'AbortError' || e.name === 'NotAllowedError')) return;
-      PNS.ui.toast('Не удалось сохранить: ' + (e && e.message || e), 'err');
+      PNS.ui.toast(T('Couldn\'t save: ') + (e && e.message || e), 'err');
     });
   }
 
@@ -132,7 +132,7 @@
     fileHandle = null;
     fileName = null;
     cachedFiles = [];
-    PNS.ui.toast('Папка отсоединена');
+    PNS.ui.toast(T('Folder disconnected'));
   }
 
   PNS.folder = {
@@ -150,14 +150,14 @@
       if (!saveSupported()) { PNS.main.download(text, name); return Promise.resolve(false); }
       return window.showSaveFilePicker({
         suggestedName: name,
-        types: [{ description: 'PNS-документ', accept: { 'text/markdown': ['.md'] } }]
+        types: [{ description: T('PNS document'), accept: { 'text/markdown': ['.md'] } }]
       }).then(function (h) {
         fileHandle = h;
         fileName = h.name;
         return write(text);
       }).catch(function (e) {
         if (e && (e.name === 'AbortError' || e.name === 'NotAllowedError')) return false;
-        PNS.ui.toast('Не удалось сохранить: ' + (e && e.message || e), 'err');
+        PNS.ui.toast(T('Couldn\'t save: ') + (e && e.message || e), 'err');
         return false;
       });
     },
@@ -167,22 +167,22 @@
       var items = [];
       if (dirSupported()) {
         items.push({
-          label: dirHandle ? 'Сменить папку…' : 'Открыть папку…', ic: 'folder',
+          label: dirHandle ? T('Change folder…') : T('Open folder…'), ic: 'folder',
           onClick: openDirectory
         });
-        items.push({ label: 'Сохранить файл в папку…', ic: 'save', onClick: saveToDirectory });
+        items.push({ label: T('Save file into folder…'), ic: 'save', onClick: saveToDirectory });
         if (cachedFiles.length || dirHandle) {
-          items.push({ label: 'Файлы папки…', ic: 'doc', onClick: function () {
+          items.push({ label: T('Folder files…'), ic: 'doc', onClick: function () {
             listFiles().then(showFileList);
           } });
         }
-        if (dirHandle) items.push({ label: 'Закрыть папку', ic: 'close', onClick: closeDir });
+        if (dirHandle) items.push({ label: T('Close folder'), ic: 'close', onClick: closeDir });
         items.push({ sep: true });
-        items.push({ header: dirHandle ? 'Папка: ' + dirHandle.name : 'Папка не выбрана' });
+        items.push({ header: dirHandle ? T('Folder: ') + dirHandle.name : T('Folder not selected') });
       } else {
-        items.push({ header: 'Папка: недоступно в этом браузере' });
-        items.push({ label: 'Открыть файл…', ic: 'open', onClick: function () { PNS.main.openFile(); } });
-        items.push({ label: 'Сохранить как…', ic: 'save', onClick: function () { PNS.main.saveFileAs(); } });
+        items.push({ header: T('Folder: unavailable in this browser') });
+        items.push({ label: T('Open file…'), ic: 'open', onClick: function () { PNS.main.openFile(); } });
+        items.push({ label: T('Save as…'), ic: 'save', onClick: function () { PNS.main.saveFileAs(); } });
       }
       PNS.ui.menu(x, y, items);
     }

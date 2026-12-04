@@ -2,6 +2,7 @@
 (function (PNS) {
   'use strict';
   var U = PNS.util, G = PNS.geom;
+  var T = PNS.T;
 
   var acPop = null, acTa = null, acItems = [], acIdx = -1, acHideTimer = null;
 
@@ -20,7 +21,7 @@
       if (!t || t.id === n.id) continue;
       var exists = p.links.some(function (l) { return l.from === n.id && l.to === t.id; });
       if (exists) continue;
-      PNS.state.mutate(function () { p.links.push(PNS.state.newLink(p, n.id, t.id, '→')); }, 'Ссылка [[...]]');
+      PNS.state.mutate(function () { p.links.push(PNS.state.newLink(p, n.id, t.id, '→')); }, T('Link [[...]]'));
       added++;
     }
     if (added) {
@@ -103,13 +104,15 @@
   }
 
   /* ---------- шаблоны нод ---------- */
+  /* name/title — английские ключи перевода (title оборачивается при вставке),
+     md — канонический русский текст, уходит в промпт нейросети без перевода */
   var TEMPLATES = [
-    { name: 'Задача', title: 'Задача', md: '## Цель\nЧто должно получиться.\n\n## Критерии\n- [ ] ...\n\n## Ограничения\n- ' },
-    { name: 'Контекст', title: 'Контекст', md: '## Что уже известно\n- \n\n## Связанные материалы\n- ' },
-    { name: 'Правила', title: 'Правила', md: '## Правила\n1. Всегда ...\n2. Никогда ...' },
-    { name: 'Формат ответа', title: 'Формат ответа', md: '## Как отвечать\n- Сначала вывод, потом детали\n- Без воды\n- Примеры кода — в блоках' },
-    { name: 'Чек-лист', title: 'Чек-лист', md: '## Проверка\n- [ ] п.1\n- [ ] п.2\n- [ ] п.3' },
-    { name: 'Ошибки', title: 'Ошибки', md: '## Известные ошибки\n- ' }
+    { name: 'Task', title: 'Task', md: '## Цель\nЧто должно получиться.\n\n## Критерии\n- [ ] ...\n\n## Ограничения\n- ' },
+    { name: 'Context', title: 'Context', md: '## Что уже известно\n- \n\n## Связанные материалы\n- ' },
+    { name: 'Rules', title: 'Rules', md: '## Правила\n1. Всегда ...\n2. Никогда ...' },
+    { name: 'Answer format', title: 'Answer format', md: '## Как отвечать\n- Сначала вывод, потом детали\n- Без воды\n- Примеры кода — в блоках' },
+    { name: 'Checklist', title: 'Checklist', md: '## Проверка\n- [ ] п.1\n- [ ] п.2\n- [ ] п.3' },
+    { name: 'Known errors', title: 'Known errors', md: '## Известные ошибки\n- ' }
   ];
 
   function applyTemplate(t) {
@@ -118,9 +121,9 @@
     var n = null;
     PNS.state.mutate(function () {
       n = PNS.state.newNode(p, Math.round(vp.x + vp.w / 2 - 130), Math.round(vp.y + vp.h / 2 - 80),
-        260, 170, t.title, t.md);
+        260, 170, T(t.title), t.md);
       p.nodes.push(n);
-    }, 'Шаблон «' + t.name + '»');
+    }, T('Template') + ' «' + T(t.name) + '»');
     PNS.nodes.renderOne(n.id);
     PNS.nodes.measure();
     PNS.state.select([n.id]);
@@ -143,13 +146,13 @@
 
   function addSnapshot() {
     var p = PNS.state.project;
-    var def = 'Снимок ' + (p.snapshots.length + 1) + ' · ' + U.timeStr(Date.now());
-    PNS.ui.ask('Имя снимка', 'например: до рефакторинга', def).then(function (name) {
+    var def = T('Snapshot ') + (p.snapshots.length + 1) + ' · ' + U.timeStr(Date.now());
+    PNS.ui.ask(T('Snapshot name'), T('e.g.: before refactor'), def).then(function (name) {
       if (name == null) return;
       PNS.state.mutate(function () {
         p.snapshots.push({ name: name.trim() || def, date: Date.now(), data: snapData() });
-      }, 'Снимок версии');
-      PNS.ui.toast('Снимок сохранён', 'ok');
+      }, T('Version snapshot'));
+      PNS.ui.toast(T('Snapshot saved'), 'ok');
       PNS.panel.render();
     });
   }
@@ -168,10 +171,10 @@
         .join(', ') + (arr.length > 12 ? '…' : '');
     }
     var h = '<div style="margin-bottom:8px"><b>' + U.esc(label) + '</b>: +' + added.length +
-      ' новых, −' + removed.length + ' удалено, ~' + changed.length + ' изменено';
-    if (added.length) h += '<div class="hint">новые: ' + U.esc(names(added)) + '</div>';
-    if (removed.length) h += '<div class="hint">удалённые: ' + U.esc(names(removed)) + '</div>';
-    if (changed.length) h += '<div class="hint">изменённые: ' + U.esc(names(changed)) + '</div>';
+      ' ' + T('added') + ', −' + removed.length + ' ' + T('removed') + ', ~' + changed.length + ' ' + T('changed');
+    if (added.length) h += '<div class="hint">' + T('new: ') + U.esc(names(added)) + '</div>';
+    if (removed.length) h += '<div class="hint">' + T('deleted: ') + U.esc(names(removed)) + '</div>';
+    if (changed.length) h += '<div class="hint">' + T('edited: ') + U.esc(names(changed)) + '</div>';
     return h + '</div>';
   }
 
@@ -180,16 +183,16 @@
     var s = p.snapshots[i];
     if (!s) return;
     var d = s.data;
-    var body = '<div class="hint" style="margin-bottom:10px">Снимок от ' +
-      U.timeStr(s.date) + ' · сравнение с текущим состоянием.</div>';
-    body += diffBlock('Ноды', p.nodes, d.nodes || []);
-    body += diffBlock('Рамки и окна', p.groups, d.groups || []);
-    body += diffBlock('Стикеры', p.notes, d.notes || []);
-    body += diffBlock('Связи', p.links, d.links || []);
-    body += '<div class="hint">Описание проекта: ' +
-      (p.projectMd === d.projectMd ? 'без изменений' : 'изменено') + '. Словарь: ' +
-      (JSON.stringify(p.glossary) === JSON.stringify(d.glossary) ? 'без изменений' : 'изменён') + '.</div>';
-    PNS.ui.modal({ title: 'Сравнение — ' + s.name, body: body, buttons: [{ label: 'Закрыть' }] });
+    var body = '<div class="hint" style="margin-bottom:10px">' + T('Snapshot from ') +
+      U.timeStr(s.date) + ' · ' + T('compared with the current state.') + '</div>';
+    body += diffBlock(T('Nodes'), p.nodes, d.nodes || []);
+    body += diffBlock(T('Frames and windows'), p.groups, d.groups || []);
+    body += diffBlock(T('Sticky notes'), p.notes, d.notes || []);
+    body += diffBlock(T('Links'), p.links, d.links || []);
+    body += '<div class="hint">' + T('Project description: ') +
+      (p.projectMd === d.projectMd ? T('unchanged') : T('changed')) + '. ' + T('Glossary: ') +
+      (JSON.stringify(p.glossary) === JSON.stringify(d.glossary) ? T('unchanged') : T('modified')) + '.</div>';
+    PNS.ui.modal({ title: T('Comparison — ') + s.name, body: body, buttons: [{ label: T('Close') }] });
   }
 
   function restoreSnapshot(i) {
@@ -197,8 +200,9 @@
     var s = p.snapshots[i];
     if (!s) return Promise.resolve(false);
     return PNS.ui.confirm(
-      'Вернуть состояние «' + s.name + '»? Текущие изменения будут заменены (отмена — Ctrl+Z).',
-      'Восстановить снимок'
+      T('Restore state') + ' «' + s.name + '»? ' +
+      T('Current changes will be replaced (undo — Ctrl+Z).'),
+      T('Restore snapshot')
     ).then(function (ok) {
       if (!ok) return false;
       var d = s.data;
@@ -209,11 +213,11 @@
         p.groups = U.clone(d.groups || []);
         p.notes = U.clone(d.notes || []);
         p.links = U.clone(d.links || []);
-      }, 'Восстановление снимка');
+      }, T('Snapshot restore'));
       PNS.nodes.renderAll();
       PNS.links.renderAll();
       if (PNS.minimap) PNS.minimap.render();
-      PNS.ui.toast('Снимок восстановлен', 'ok');
+      PNS.ui.toast(T('Snapshot restored'), 'ok');
       return true;
     });
   }
@@ -221,28 +225,28 @@
   /* ---------- вставка ответа нейросети ---------- */
   function appendText(obj, text) {
     text = String(text || '').trim();
-    if (!text) { PNS.ui.toast('Текст пуст'); return; }
+    if (!text) { PNS.ui.toast(T('Text is empty')); return; }
     PNS.state.mutate(function () {
       obj.md = (obj.md ? String(obj.md).replace(/\s+$/, '') + '\n\n' : '') + text;
-    }, 'Вставка ответа');
+    }, T('Answer insertion'));
     PNS.nodes.renderOne(obj.id);
     PNS.panel.render();
-    PNS.ui.toast('Ответ добавлен в «' + (obj.title || obj.id) + '»', 'ok');
+    PNS.ui.toast(T('Answer added to ') + '«' + (obj.title || obj.id) + '»', 'ok');
   }
 
   function insertAsNode(obj, text) {
     text = String(text || '').trim();
-    if (!text) { PNS.ui.toast('Текст пуст'); return; }
+    if (!text) { PNS.ui.toast(T('Text is empty')); return; }
     var p = PNS.state.project;
     var first = text.split('\n')[0].replace(/^#+\s*/, '').trim();
-    var title = first.slice(0, 60) || 'Ответ нейросети';
+    var title = first.slice(0, 60) || T('AI answer');
     var n = null, link = null;
     PNS.state.mutate(function () {
       n = PNS.state.newNode(p, obj.x, obj.y + (obj.collapsed ? PNS.HEAD_H : obj.h) + 50, 320, 180, title, text);
       p.nodes.push(n);
       link = PNS.state.newLink(p, obj.id, n.id, '→');
       p.links.push(link);
-    }, 'Нод из ответа');
+    }, T('Node from answer'));
     PNS.nodes.renderOne(n.id);
     PNS.nodes.measure();
     PNS.links.renderOne(link.id);
@@ -254,20 +258,20 @@
   function insertAnswer(obj) {
     if (!obj) return;
     var ta = PNS.el('textarea', 'p-ta big');
-    ta.placeholder = 'Вставьте ответ нейросети…';
+    ta.placeholder = T('Paste the AI answer…');
     ta.style.minHeight = '240px';
     var wrap = PNS.el('div');
     wrap.appendChild(ta);
     wrap.appendChild(PNS.el('div', 'hint',
-      '«Вставить» добавит текст в конец объекта «' + U.esc(obj.title || obj.id) +
-      '», «Создать нод» сделает из него новый нод со связью.'));
+      T('«Insert» appends the text to the end of object') + ' «' + U.esc(obj.title || obj.id) +
+      '», ' + T('«Create node» turns it into a new node with a link.')));
     var m = PNS.ui.modal({
-      title: 'Вставить ответ нейросети',
+      title: T('Insert AI answer'),
       body: wrap,
       buttons: [
-        { label: 'Отмена' },
-        { label: 'Создать нод', onClick: function (a) { a.close(); insertAsNode(obj, ta.value); } },
-        { label: 'Вставить', kind: 'primary', onClick: function (a) { a.close(); appendText(obj, ta.value); } }
+        { label: T('Cancel') },
+        { label: T('Create node'), onClick: function (a) { a.close(); insertAsNode(obj, ta.value); } },
+        { label: T('Insert'), kind: 'primary', onClick: function (a) { a.close(); appendText(obj, ta.value); } }
       ],
       onOpen: function () { setTimeout(function () { ta.focus(); }, 30); }
     });

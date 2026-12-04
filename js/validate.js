@@ -3,6 +3,8 @@
   'use strict';
   var PNS = root.PNS = root.PNS || {};
   var G = PNS.geom;
+  // чистый модуль: в Node PNS.T может отсутствовать — тогда ключ возвращается как есть
+  var T = PNS.T || function (s) { return s; };
 
   var DIR_FWD = { '→': 1, '⊂': 1, '⇢': 1, '⇒': 1 };   // from → to
   var AMBIGUOUS = { '⇢': 1, '⊥': 1, '≈': 1 };           // требуют подписи
@@ -11,7 +13,7 @@
   function title(project, id) {
     var o = G.find(project, id);
     if (!o) return id;
-    return o.title || (o.k === 'note' ? 'стикер' : 'без названия');
+    return o.title || (o.k === 'note' ? T('sticky note') : T('Untitled'));
   }
 
   function validate(project) {
@@ -25,15 +27,15 @@
     /* 1. нод без связей и вне групп */
     nodes.forEach(function (n) {
       if (G.linksOf(project, n.id).length === 0 && !G.ownerOf(project, n)) {
-        add('isolated', 'warn', n.id, '«' + title(project, n.id) + '» — без связей и вне рамок: непонятно, к чему он относится.');
+        add('isolated', 'warn', n.id, '«' + title(project, n.id) + '»' + T(' — no links and outside frames: unclear what it belongs to.'));
       }
     });
 
     /* 2. пустой нод / без названия */
     nodes.forEach(function (n) {
       var empty = !(n.md && n.md.trim()) && !(n.title && n.title.trim());
-      if (empty) add('empty', 'err', n.id, 'Пустой нод: нет ни названия, ни содержимого.');
-      else if (!(n.title && n.title.trim())) add('noTitle', 'warn', n.id, 'Нод без названия — в заголовке раздела его не будет.');
+      if (empty) add('empty', 'err', n.id, T('Empty node: no title and no content.'));
+      else if (!(n.title && n.title.trim())) add('noTitle', 'warn', n.id, T('Node without a title — it will be missing from the section heading.'));
     });
 
     /* 3. противоречия между парыми связями */
@@ -49,11 +51,11 @@
       var names = arr.map(function (l) { return title(project, l.from) + ' — ' + title(project, l.to); });
       if (types['='] && types['≠']) {
         add('contradiction', 'err', arr[0].from,
-          'Противоречие: «' + names[0] + '» связана и как «=», и как «≠».');
+          T('Contradiction: ') + '«' + names[0] + '»' + T(' is linked both as «=» and as «≠».'));
       }
       if ((types['→'] && types['←']) || (types['⇒'] && types['←'])) {
         add('contradiction', 'err', arr[0].from,
-          'Стрелки в обе стороны между «' + names[0] + '» — там, где нужен порядок «⇒» или одна направленная связь.');
+          T('Arrows in both directions between ') + '«' + names[0] + '»' + T(' — where an «⇒» order or a single directed link is needed.'));
       }
     });
 
@@ -98,34 +100,34 @@
       }
       if (!explained) {
         var chain = cyc.map(function (id) { return title(project, id); }).join(' → ');
-        add('cycle', 'err', cyc[0], 'Цикл из направленных связей без пояснения: ' + chain + '. Опиши петлю в тексте нода или добавь подпись.');
+        add('cycle', 'err', cyc[0], T('Cycle of directed links without explanation: ') + chain + T('. Describe the loop in the node text or add a label.'));
       }
     });
 
     /* 5. больше 7 связей */
     nodes.forEach(function (n) {
       var cnt = G.linksOf(project, n.id).length;
-      if (cnt > 7) add('tooManyLinks', 'warn', n.id, 'У «' + title(project, n.id) + '» ' + cnt + ' связей (больше 7) — нейросети трудно следить.');
+      if (cnt > 7) add('tooManyLinks', 'warn', n.id, T('The node «') + title(project, n.id) + T('» has ') + cnt + T(' links (over 7) — AI has trouble tracking it.'));
     });
 
     /* 6. глубина вложенных групп > 3 */
     project.groups.forEach(function (g) {
       var d = G.depth(project, g.id);
-      if (d > 3) add('deepGroup', 'warn', g.id, 'Вложенность «' + g.title + '» — уровень ' + d + ' (больше 3).');
+      if (d > 3) add('deepGroup', 'warn', g.id, T('Nesting of «') + g.title + T('» — level ') + d + T(' (over 3).'));
     });
 
     /* 7. слишком длинный текст нода */
     var limit = (project.settings && project.settings.tokLimit) || 800;
     nodes.forEach(function (n) {
       var t = PNS.tokens.forObject(n);
-      if (t > limit) add('longNode', 'warn', n.id, 'Нод «' + title(project, n.id) + '» — ~' + t + ' токенов (порог ' + limit + '). Разбей на части.');
+      if (t > limit) add('longNode', 'warn', n.id, T('Node «') + title(project, n.id) + T('» — ~') + t + T(' tokens (threshold ') + limit + T('). Split it into parts.'));
     });
 
     /* 8. связь без подписи у неоднозначного типа */
     links.forEach(function (l) {
       if (AMBIGUOUS[l.type] && !(l.label && l.label.trim())) {
         add('ambiguousLink', 'warn', l.from,
-          'Связь ' + l.from + ' ' + l.type + ' ' + l.to + ' без подписи — тип «' + l.type + '» неоднозначен, добавь уточнение.');
+          T('Link ') + l.from + ' ' + l.type + ' ' + l.to + T(' has no label — the type ') + '«' + l.type + '»' + T(' is ambiguous, add a clarification.'));
       }
     });
 
@@ -140,8 +142,8 @@
       var arr = byTitle[t];
       if (arr.length > 1) {
         add('duplicateTitle', 'warn', arr[0].id,
-          'Одинаковое название «' + arr[0].title + '» у ' + arr.length + ' нодов (' +
-          arr.map(function (n) { return n.id; }).join(', ') + ') — ссылки [[...]] станут неоднозначными.');
+          T('Duplicate title ') + '«' + arr[0].title + '»' + T(' for ') + arr.length + T(' nodes (') +
+          arr.map(function (n) { return n.id; }).join(', ') + T(') — [[...]] links become ambiguous.'));
       }
     });
 
@@ -153,7 +155,7 @@
       while ((m = re.exec(n.md || '')) !== null) {
         var t = m[1].trim().toLowerCase();
         if (!titles[t]) {
-          add('badWiki', 'warn', n.id, 'Ссылка «[[' + m[1].trim() + ']]» в «' + title(project, n.id) + '» ведёт на несуществующий нод.');
+          add('badWiki', 'warn', n.id, T('Link «[[') + m[1].trim() + T(']]» in ') + '«' + title(project, n.id) + '»' + T(' points to a missing node.'));
         }
       }
     });
@@ -163,7 +165,7 @@
       if (!(g.def && g.def.trim())) {
         issues.push({
           code: 'emptyTerm', sev: 'warn', objId: null,
-          msg: 'Термин «' + g.term + '» есть в словаре, но не определён.',
+          msg: T('Term ') + '«' + g.term + '»' + T(' is in the glossary but has no definition.'),
           title: g.term
         });
       }
@@ -179,7 +181,7 @@
         if (l.type === '→' || l.type === '⇢' || l.type === '⇒' || l.type === '⊂' ||
             (l.type === '←' && l.from === n.id)) {
           add('statusConflict', 'err', n.id,
-            'Конфликт статусов: [' + n.status + '] «' + title(project, n.id) + '» зависит от [' + other.status + '] «' + title(project, other.id) + '».');
+            T('Status conflict: [') + n.status + '] «' + title(project, n.id) + T('» depends on [') + other.status + '] «' + title(project, other.id) + '».');
         }
       });
     });
@@ -187,7 +189,7 @@
     /* связи-сироты */
     links.forEach(function (l) {
       if (!G.find(project, l.from) || !G.find(project, l.to)) {
-        add('danglingLink', 'err', l.from, 'Связь ' + l.id + ' ссылается на несуществующий объект.');
+        add('danglingLink', 'err', l.from, T('Link ') + l.id + T(' refers to a missing object.'));
       }
     });
 

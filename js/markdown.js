@@ -2,6 +2,8 @@
 (function (root) {
   'use strict';
   var PNS = root.PNS = root.PNS || {};
+  // чистый модуль: в Node PNS.T может отсутствовать — тогда ключ возвращается как есть
+  var T = PNS.T || function (s) { return s; };
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -18,7 +20,7 @@
     if (!termRe) return safe;
     termRe.lastIndex = 0;
     return safe.replace(termRe, function (m) {
-      return '<span class="term" title="термин из словаря">' + m + '</span>';
+      return '<span class="term" title="' + T('glossary term') + '">' + m + '</span>';
     });
   }
 

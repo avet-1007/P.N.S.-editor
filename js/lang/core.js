@@ -7,6 +7,7 @@
       'Close (Esc)': 'Закрыть (Esc)',
       'Confirmation': 'Подтверждение',
       'Cancel': 'Отмена',
+      'OK': 'ОК',
       'Yes': 'Да',
       /* типы связей */
       'A leads to B / produces B': 'A ведёт к B / порождает B',
@@ -81,6 +82,7 @@
       'Close (Esc)': 'Փակել (Esc)',
       'Confirmation': 'Հաստատում',
       'Cancel': 'Չեղարկել',
+      'OK': 'ԼԱՎ',
       'Yes': 'Այո',
       /* типы связей */
       'A leads to B / produces B': 'A-ն հանգեցնում է B-ին / ստեղծում է B',
@@ -155,6 +157,7 @@
       'Close (Esc)': '关闭 (Esc)',
       'Confirmation': '确认',
       'Cancel': '取消',
+      'OK': '确定',
       'Yes': '是',
       /* типы связей */
       'A leads to B / produces B': 'A 导向 B / 产生 B',
