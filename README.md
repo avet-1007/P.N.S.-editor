@@ -1,5 +1,9 @@
 # P.N.S.-editor — Prompt Node System
 
+<p align="center">
+  <img src="logo.png" alt="P.N.S. — Prompt Node System logo" width="160">
+</p>
+
 ![Status](https://img.shields.io/badge/status-active-2ea44f?style=for-the-badge)
 ![Offline](https://img.shields.io/badge/Offline-100%20%25-2ea043?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-AG--PFL_III-0969da?style=for-the-badge)
