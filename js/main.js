@@ -186,16 +186,23 @@
   var main = PNS.main = {
     /* вставка объектов (или текста новым нодом) из системного буфера */
     pasteFromClipboard: function () {
+      function pasteObjects(text) {
+        var data = PNS.state.parseClip(text);
+        if (!data) { PNS.ui.toast(T('Clipboard is corrupted'), 'err'); return; }
+        var vp = PNS.canvas.viewport();
+        PNS.state.pasteClip(data, Math.round(vp.x + vp.w / 2), Math.round(vp.y + vp.h / 2));
+        PNS.nodes.renderAll(); PNS.links.renderAll(); PNS.minimap.render();
+      }
       PNS.readClipboard().then(function (text) {
-        if (text == null || !String(text).trim()) { PNS.ui.toast(T('Clipboard is empty or unavailable'), 'err'); return; }
-        if (PNS.state.isClipText(text)) {
-          var data = PNS.state.parseClip(text);
-          if (!data) { PNS.ui.toast(T('Clipboard is corrupted'), 'err'); return; }
-          var vp = PNS.canvas.viewport();
-          PNS.state.pasteClip(data, Math.round(vp.x + vp.w / 2), Math.round(vp.y + vp.h / 2));
-          PNS.nodes.renderAll(); PNS.links.renderAll(); PNS.minimap.render();
-          return;
+        if (text == null || !String(text).trim()) {
+          // системный буфер пуст или недоступен — пробуем запасной (окно → окно)
+          var local = PNS.state.loadLocalClip();
+          if (local && PNS.state.isClipText(local)) { pasteObjects(local); return; }
+          PNS.ui.toast(T('Clipboard is empty or unavailable'), 'err'); return;
         }
+        if (PNS.state.isClipText(text)) { pasteObjects(text); return; }
+        // похоже на нашу копию, но парсится неаккуратно — не плодим огромный нод
+        if (/^\s*PNS-CLIP:/.test(String(text))) { PNS.ui.toast(T('Clipboard is corrupted'), 'err'); return; }
         // обычный текст — новым нодом в центре экрана
         var proj = p(), vp2 = PNS.canvas.viewport(), n = null;
         var body = String(text).replace(/\r\n?/g, '\n').trim();

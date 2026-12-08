@@ -64,15 +64,20 @@
       }
     },
 
+    /* применить текущий язык: статика, меню, модули */
+    applyLang: function () {
+      document.documentElement.setAttribute('lang', lang);
+      i18n.applyStatic();
+      if (PNS.ui && PNS.ui.closeMenus) PNS.ui.closeMenus();
+      PNS.bus.emit('lang', lang);
+    },
+
     /* смена языка: сохранить, обновить статику, перерисовать модули */
     setLang: function (l) {
       if (LANGS.indexOf(l) < 0 || l === lang) return;
       lang = l;
       try { localStorage.setItem(LS_KEY, l); } catch (e) { /* приватный режим */ }
-      document.documentElement.setAttribute('lang', l);
-      i18n.applyStatic();
-      if (PNS.ui && PNS.ui.closeMenus) PNS.ui.closeMenus();
-      PNS.bus.emit('lang', l);
+      i18n.applyLang();
     },
 
     /* читает сохранённый язык; вызывается до первой отрисовки */
@@ -86,6 +91,15 @@
         document.addEventListener('DOMContentLoaded', i18n.applyStatic);
       } else {
         i18n.applyStatic();
+      }
+      // язык сменили в другом окне — подхватываем (без повторной записи)
+      if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('storage', function (e) {
+          if (e.key !== LS_KEY || !e.newValue) return;
+          if (LANGS.indexOf(e.newValue) < 0 || e.newValue === lang) return;
+          lang = e.newValue;
+          i18n.applyLang();
+        });
       }
     }
   };

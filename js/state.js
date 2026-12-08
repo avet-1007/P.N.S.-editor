@@ -214,6 +214,39 @@
     if (!(opts && opts.silent)) scheduleSave();
   };
 
+  /* ---------- Синхронизация окон ----------
+     Проект открыт в нескольких окнах: чужое автосохранение подхватываем
+     молча (без повторной записи — иначе зациклится). Камера у каждого окна
+     своя, выделение сохраняем, свои несохранённые правки не затираем. */
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('storage', function (e) {
+      if (e.key !== STORE_KEY || !e.newValue) return;
+      if (e.storageArea && e.storageArea !== localStorage) return;
+      if (state.saveStatus === 'dirty') return; // есть свои правки в очереди — не мешаем
+      var data;
+      try { data = JSON.parse(e.newValue); } catch (err) { return; }
+      if (!data || !data.p || typeof data.p !== 'object') return;
+      var incoming = data.p, cur = state.project;
+      if (!cur) return;
+      // сверяем содержимое без камеры: точка обзора у каждого окна своя
+      function contentKey(pr) {
+        var copy = {};
+        for (var k in pr) if (Object.prototype.hasOwnProperty.call(pr, k)) copy[k] = pr[k];
+        copy.camera = null;
+        return JSON.stringify(copy);
+      }
+      if (contentKey(incoming) === contentKey(cur)) return; // менялась только камера
+      var keepCam = cur.camera, keepSel = state.selection.slice();
+      incoming.camera = keepCam;
+      var alive = {};
+      (incoming.nodes || []).concat(incoming.groups || [], incoming.notes || [], incoming.links || [])
+        .forEach(function (o) { alive[o.id] = true; });
+      state.setProject(incoming, { silent: true });
+      state.selection = keepSel.filter(function (id) { return alive[id]; });
+      PNS.bus.emit('selection');
+    });
+  }
+
   /* ---------- Удаление выделенного ---------- */
   state.deleteSelection = function () {
     var ids = state.selectionExpanded();
@@ -271,6 +304,20 @@
 
   /* ---------- Буфер обмена объектами (между проектами) ---------- */
   var CLIP_PREFIX = 'PNS-CLIP:1\n';
+  var LS_CLIP = 'pns.clip.v1';
+  /* системный буфер отдаёт текст по-разному (CRLF на Windows, BOM, пробелы) —
+     приводим к канону, иначе объекты не распознаются и вставляются текстом */
+  function normClipText(text) {
+    return String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/^\s+/, '');
+  }
+  /* запасной канал окно → окно: копия лежит в localStorage и доступна,
+     даже если системный буфер недоступен или его перезаписали другим приложением */
+  state.saveLocalClip = function (text) {
+    try { localStorage.setItem(LS_CLIP, text); } catch (e) { /* приватный режим */ }
+  };
+  state.loadLocalClip = function () {
+    try { return localStorage.getItem(LS_CLIP); } catch (e) { return null; }
+  };
   state.copySelection = function (cut) {
     var ids = state.selectionExpanded();
     if (!ids.length) return Promise.resolve(false);
@@ -288,17 +335,26 @@
     });
     data.links = p.links.filter(function (l) { return map[l.from] && map[l.to]; }).map(U.clone);
     var text = CLIP_PREFIX + JSON.stringify(data);
+    // сначала в запасной канал: переживёт сбой системного буфера
+    state.saveLocalClip(text);
     return PNS.copyText(text).then(function (ok) {
       if (ok) {
         PNS.ui.toast((cut ? T('Cut: ') : T('Copied: ')) + ids.length + T(' object(s)'), 'ok');
         if (cut) state.deleteSelection();
+      } else {
+        // раньше молчали — пользователь копировал «в пустоту» и вставлял мусор
+        PNS.ui.toast(T('Clipboard unavailable'), 'err');
       }
       return ok;
     });
   };
-  state.isClipText = function (text) { return !!text && text.indexOf(CLIP_PREFIX) === 0; };
+  state.isClipText = function (text) { return !!text && normClipText(text).indexOf(CLIP_PREFIX) === 0; };
   state.parseClip = function (text) {
-    try { return JSON.parse(text.slice(CLIP_PREFIX.length)); } catch (e) { return null; }
+    try {
+      var s = normClipText(text);
+      if (s.indexOf(CLIP_PREFIX) !== 0) return null;
+      return JSON.parse(s.slice(CLIP_PREFIX.length));
+    } catch (e) { return null; }
   };
   // вставка в позицию (dy — смещение от исходного положения)
   state.pasteClip = function (data, x, y) {
